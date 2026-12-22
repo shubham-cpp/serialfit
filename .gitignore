@@ -1,0 +1,17 @@
+node_modules/
+.direnv/
+.tmp/
+.tanstack/
+dist/
+storybook-static/
+coverage/
+test-results/
+playwright-report/
+.env
+.env.*
+!.env.example
+.vercel/
+result
+*.log
+.claude/
+.reviews/

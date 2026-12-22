@@ -1,0 +1,12 @@
+pnpm-lock.yaml
+src/routeTree.gen.ts
+dist
+storybook-static
+coverage
+playwright-report
+test-results
+.direnv
+.tmp
+LICENSE
+.tanstack
+.vercel

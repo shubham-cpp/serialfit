@@ -1,0 +1,12 @@
+saveExact: true
+engineStrict: true
+
+# Both ship prebuilt binaries as optional dependencies. Their install scripts are not needed.
+allowBuilds:
+  esbuild: false
+  '@parcel/watcher': false
+
+# The Vercel Function builder resolves types from the root of node_modules, and @types/express
+# needs its own dependencies (@types/express-serve-static-core and others) there.
+publicHoistPattern:
+  - '@types/*'

@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+# Every step runs in the Nix dev shell, so CI uses the same Node, pnpm and Playwright Chromium
+# (from playwright-driver in flake.lock) as local runs. @playwright/test is pinned to that version.
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0 # the secret scan reads the whole history
+          persist-credentials: false
+      - uses: cachix/install-nix-action@f0447bf06aa65bf41cbcb8dc59be1676534b620c # v32.1.1
+      - run: nix develop -c gitleaks git --redact --no-banner
+      - run: nix develop -c pnpm install --frozen-lockfile
+      - run: nix develop -c pnpm audit --prod
+      - run: nix develop -c pnpm lint
+      - run: nix develop -c pnpm typecheck
+      - run: nix develop -c pnpm test
+      - run: nix develop -c pnpm build
+      - run: nix develop -c pnpm size
+      # With CI set, Playwright serves the dist folder built above.
+      - run: nix develop -c pnpm e2e
+      - run: nix develop -c pnpm build-storybook
+      - run: nix develop -c pnpm test-storybook
+      - if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
+          if-no-files-found: ignore

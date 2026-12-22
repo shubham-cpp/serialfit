@@ -1,0 +1,12 @@
+{
+  // Each part of the code gets only the globals it may use. `pnpm typecheck` runs `tsc -b`.
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.test.json" },
+    { "path": "./tsconfig.core.json" },
+    { "path": "./tsconfig.node.json" },
+    { "path": "./tsconfig.e2e.json" },
+    { "path": "./tsconfig.storybook.json" }
+  ]
+}

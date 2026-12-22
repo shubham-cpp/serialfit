@@ -1,0 +1,12 @@
+{
+  // Storybook config and stories. Kept apart because Storybook's types pull in Node's.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.storybook.tsbuildinfo",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client"],
+    "jsx": "react-jsx"
+  },
+  // The router's file registers the routes, which the types of the links come from.
+  "include": [".storybook/*.ts", ".storybook/*.tsx", "src/**/*.stories.tsx", "src/router.ts"]
+}

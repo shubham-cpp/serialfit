@@ -1,0 +1,38 @@
+# Mirror of .github/workflows/ci.yml. Every step runs in the Nix dev shell, so GitLab uses the
+# same Node, pnpm and Playwright Chromium (playwright-driver in flake.lock) as local runs.
+# Pinned by digest (multi-arch index of nixos/nix 2.36.1), like the SHA-pinned GitHub actions.
+image: nixos/nix:2.36.1@sha256:c6d705b3a31501522d4492c4c136d785618a593ea0f30a6be1cbf3e5d8e0fc90
+
+variables:
+  # Containers cannot use the Nix build sandbox.
+  NIX_CONFIG: "experimental-features = nix-command flakes\nsandbox = false"
+  GIT_DEPTH: '0' # the secret scan reads the whole history
+
+stages:
+  - check
+
+check:
+  stage: check
+  timeout: 25 minutes
+  before_script:
+    # The runner checks out as another user. Nix reads the flake from git.
+    - git config --global --add safe.directory "$CI_PROJECT_DIR"
+  script:
+    - nix develop -c gitleaks git --redact --no-banner
+    - nix develop -c pnpm install --frozen-lockfile
+    - nix develop -c pnpm audit --prod
+    - nix develop -c pnpm lint
+    - nix develop -c pnpm typecheck
+    - nix develop -c pnpm test
+    - nix develop -c pnpm build
+    - nix develop -c pnpm size
+    # With CI set (GitLab sets it), Playwright serves the dist folder built above.
+    - nix develop -c pnpm e2e
+    - nix develop -c pnpm build-storybook
+    - nix develop -c pnpm test-storybook
+  artifacts:
+    when: on_failure
+    expire_in: 7 days
+    paths:
+      - playwright-report/
+      - test-results/

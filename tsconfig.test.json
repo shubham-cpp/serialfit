@@ -1,0 +1,12 @@
+{
+  // Jest tests of browser code (jsdom).
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.test.tsbuildinfo",
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "types": ["vite/client", "jest"],
+    "jsx": "react-jsx"
+  },
+  "include": ["src/**/*.test.ts", "src/**/*.test.tsx", "src/test", "jest.setup.ts"],
+  "exclude": ["src/core", "src/api-client/**/*.test.ts"]
+}

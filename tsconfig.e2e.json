@@ -1,0 +1,10 @@
+{
+  // Playwright specs, the measurements and the screenshots. They run in Node, and hand functions to the page that need the DOM.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.e2e.tsbuildinfo",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["e2e", "scripts/perf", "scripts/screenshots.ts", "scripts/serve-build.ts"]
+}

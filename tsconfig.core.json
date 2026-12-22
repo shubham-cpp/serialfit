@@ -1,0 +1,11 @@
+{
+  // The pure domain core: no DOM, no Node, no Vite globals. The server and the browser both use it.
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.core.tsbuildinfo",
+    // Any import that leaves src/core (relative or through @/) fails with TS6059.
+    "rootDir": "./src/core"
+  },
+  "include": ["src/core"],
+  "exclude": ["src/core/**/*.test.ts"]
+}
