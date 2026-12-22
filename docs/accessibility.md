@@ -6,15 +6,15 @@ Checked on 2026-12-22, in headless Chromium 159, on the production build (`pnpm 
 
 ## How it is checked
 
-| Check                                                 | Where                                 | In CI |
-| ----------------------------------------------------- | ------------------------------------- | ----- |
-| axe on every route and key state, desktop and phone   | `e2e/*.spec.ts`, through `e2e/axe.ts` | Yes   |
-| axe on every Storybook story, after its interactions  | `pnpm test-storybook`                 | Yes   |
-| axe on components and pages in jsdom                  | `jest-axe` in the Jest tests          | Yes   |
-| Keyboard, focus, reflow, text spacing, forced colours | `e2e/*.spec.ts`                       | Yes   |
-| Lint rules for JSX                                    | `eslint-plugin-jsx-a11y`              | Yes   |
-| Tab walk of 13 page states at 1280 and 390 px         | A script, run once                    | No    |
-| Reading the accessibility tree of the main pages      | By hand                               | No    |
+| Check                                                                | Where                                 | In CI |
+| -------------------------------------------------------------------- | ------------------------------------- | ----- |
+| axe on every route and key state, desktop and phone, light and dark  | `e2e/*.spec.ts`, through `e2e/axe.ts` | Yes   |
+| axe on every Storybook story, after its interactions, light and dark | `pnpm test-storybook`                 | Yes   |
+| axe on components and pages in jsdom                                 | `jest-axe` in the Jest tests          | Yes   |
+| Keyboard, focus, reflow, text spacing, forced colours                | `e2e/*.spec.ts`                       | Yes   |
+| Lint rules for JSX                                                   | `eslint-plugin-jsx-a11y`              | Yes   |
+| Tab walk of 13 page states at 1280 and 390 px                        | A script, run once                    | No    |
+| Reading the accessibility tree of the main pages                     | By hand                               | No    |
 
 axe may find nothing: a violation of any severity fails the build. The rule for target size (2.5.8) is off by default in axe, and is switched on here.
 
@@ -57,6 +57,7 @@ This is a selection: the criteria that this app puts to the test. It does not li
 
 Beyond AA:
 
+- **Light and dark.** The system decides, and a switch in the header overrides it. It is a checkbox with the role `switch`, so it works by keyboard and says its state.
 - **Reduced motion.** Animations and transitions end at once.
 - **Forced colours.** Borders, focus, the open row, the timeline patterns and the marker of the serial stay visible.
 
@@ -75,5 +76,4 @@ All are fixed, and each has a test.
 - **One browser.** Everything ran in Chromium. Firefox and Safari were not checked.
 - **Long lists are virtual.** Only the rows near the screen are in the page. Positions and totals are given (`aria-rowindex`, `aria-setsize`), but a screen reader's list of links, and Find in page, see only the rows that are drawn. The search box and the filters cover the whole list.
 - **Text enlarged on its own.** When only the text is at 200%, on a 1280 px window, the panes of the desk overlap and the page scrolls sideways. Browser zoom at 200% and 400% is fine.
-- **No dark theme.** The app is light, except in forced colours.
 - **No people with disabilities have tested it.**

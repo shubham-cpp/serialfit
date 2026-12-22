@@ -17,6 +17,8 @@ export default defineConfig([
     '.tmp',
     '.tanstack',
     '.vercel',
+    'taste',
+    '.claude',
   ]),
   {
     files: ['**/*.{ts,tsx}'],

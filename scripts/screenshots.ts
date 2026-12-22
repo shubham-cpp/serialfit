@@ -1,8 +1,7 @@
 /**
  * The pictures of the README: `pnpm build && pnpm screenshots` writes them to docs/screenshots.
  * It walks through the demo, so it stops when a step no longer works. `PORT` picks another port.
- * On one machine every run writes the same bytes. The app uses the system's font, so another
- * machine may draw the text differently.
+ * On one machine every run writes the same bytes. Another machine may smooth the text differently.
  */
 import { mkdirSync, statSync } from 'node:fs';
 import { chromium, type Locator, type Page } from '@playwright/test';

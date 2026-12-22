@@ -37,12 +37,14 @@ export function ResultsCards({ answers, label }: ResultsCardsProps) {
             aria-posinset={index + 1}
             className="pb-2"
           >
-            <div className="rounded-lg border bg-card">
+            <div className="surface">
               {group.items.length === 1 && only ? (
                 <FitResultCard item={only} title={shortTitle(only)} titleAs="h3" />
               ) : (
                 <>
-                  <h3 className="border-b px-3 py-2 text-sm font-semibold">{group.positionName}</h3>
+                  <h3 className="border-b px-3 py-2.5 text-sm font-semibold">
+                    {group.positionName}
+                  </h3>
                   <div className="divide-y">
                     {group.items.map((item) => (
                       <FitResultCard

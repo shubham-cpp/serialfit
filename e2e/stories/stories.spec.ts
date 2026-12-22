@@ -32,50 +32,52 @@ const index = JSON.parse(readFileSync(join(ROOT, 'index.json'), 'utf8')) as {
 
 for (const { id, type, title, name } of Object.values(index.entries)) {
   if (type !== 'story') continue;
-  // The a11y addon runs axe after the story and its interactions, and Storybook reports both.
-  test(`${title}: ${name}`, async ({ page }) => {
-    await page.route('**/*', (route) =>
-      route.fulfill({ path: join(ROOT, new URL(route.request().url()).pathname) }),
-    );
-    await page.addInitScript((events) => {
-      const target = window as unknown as PreviewWindow;
-      let channel: PreviewWindow['__STORYBOOK_ADDONS_CHANNEL__'];
-      // Listen from the moment the channel exists, so that no event is missed.
-      Object.defineProperty(target, '__STORYBOOK_ADDONS_CHANNEL__', {
-        configurable: true,
-        get: () => channel,
-        set: (value: typeof channel) => {
-          channel = value;
-          target.failures = [];
-          for (const event of events)
-            channel.on(event, (data) => {
-              const { message } = (Array.isArray(data) ? data[0] : data) as { message?: string };
-              target.failures?.push(`${event}: ${message ?? JSON.stringify(data)}`);
+  for (const colorScheme of ['light', 'dark'] as const)
+    // The a11y addon runs axe after the story and its interactions, and Storybook reports both.
+    test(`${title}: ${name} (${colorScheme})`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme });
+      await page.route('**/*', (route) =>
+        route.fulfill({ path: join(ROOT, new URL(route.request().url()).pathname) }),
+      );
+      await page.addInitScript((events) => {
+        const target = window as unknown as PreviewWindow;
+        let channel: PreviewWindow['__STORYBOOK_ADDONS_CHANNEL__'];
+        // Listen from the moment the channel exists, so that no event is missed.
+        Object.defineProperty(target, '__STORYBOOK_ADDONS_CHANNEL__', {
+          configurable: true,
+          get: () => channel,
+          set: (value: typeof channel) => {
+            channel = value;
+            target.failures = [];
+            for (const event of events)
+              channel.on(event, (data) => {
+                const { message } = (Array.isArray(data) ? data[0] : data) as { message?: string };
+                target.failures?.push(`${event}: ${message ?? JSON.stringify(data)}`);
+              });
+            channel.on('storyFinished', (data) => {
+              target.finished = data as Finished;
             });
-          channel.on('storyFinished', (data) => {
-            target.finished = data as Finished;
-          });
-        },
+          },
+        });
+      }, FAILURES);
+      await page.goto(`/iframe.html?id=${id}&viewMode=story`);
+      // A story that is missing or does not render may never finish.
+      await page.waitForFunction(() => {
+        const target = window as unknown as PreviewWindow;
+        return target.finished ?? target.failures?.length;
       });
-    }, FAILURES);
-    await page.goto(`/iframe.html?id=${id}&viewMode=story`);
-    // A story that is missing or does not render may never finish.
-    await page.waitForFunction(() => {
-      const target = window as unknown as PreviewWindow;
-      return target.finished ?? target.failures?.length;
+      const { finished, failures } = await page.evaluate(() => {
+        const target = window as unknown as PreviewWindow;
+        return { finished: target.finished, failures: target.failures };
+      });
+      expect(failures).toEqual([]);
+      if (!finished) throw new Error('The story did not finish.');
+      const a11y = finished.reporters.find((reporter) => reporter.type === 'a11y');
+      const { violations = null } = (a11y?.result ?? {}) as { violations?: unknown[] };
+      expect({ story: finished.status, a11y: a11y?.status, violations }).toEqual({
+        story: 'success',
+        a11y: 'passed',
+        violations: [],
+      });
     });
-    const { finished, failures } = await page.evaluate(() => {
-      const target = window as unknown as PreviewWindow;
-      return { finished: target.finished, failures: target.failures };
-    });
-    expect(failures).toEqual([]);
-    if (!finished) throw new Error('The story did not finish.');
-    const a11y = finished.reporters.find((reporter) => reporter.type === 'a11y');
-    const { violations = null } = (a11y?.result ?? {}) as { violations?: unknown[] };
-    expect({ story: finished.status, a11y: a11y?.status, violations }).toEqual({
-      story: 'success',
-      a11y: 'passed',
-      violations: [],
-    });
-  });
 }

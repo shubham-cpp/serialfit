@@ -73,7 +73,7 @@ export function FitResults({ model, serial, search, onChange }: FitResultsProps)
   return (
     <section aria-labelledby="results-title" className="space-y-4">
       <div className="space-y-0.5">
-        <h2 id="results-title" className="text-base font-semibold">
+        <h2 id="results-title" className="text-heading">
           <DataText>{view ? `Parts for ${machineOf(view)}` : 'Parts'}</DataText>
         </h2>
         {/* Always mounted: a live region must exist before its text changes. */}
@@ -268,7 +268,7 @@ function Answers({ data, stale, search, onChange }: AnswersProps) {
 
 function Notice({ children }: { children: ReactNode }) {
   return (
-    <div className="flex gap-2 rounded-lg border border-status-unknown-border bg-status-unknown-soft px-3 py-2.5 text-sm">
+    <div className="flex gap-2 rounded-xl border border-status-unknown-border bg-status-unknown-soft px-3 py-2.5 text-sm">
       <TriangleAlertIcon
         aria-hidden="true"
         className="mt-0.5 size-4 shrink-0 text-status-unknown"

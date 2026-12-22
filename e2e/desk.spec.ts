@@ -271,8 +271,8 @@ test('a failed save keeps the fixes and puts the problems back', async ({ page }
   await expect(page.getByRole('button', { name: 'Gaps 8', includeHidden: true })).toHaveCount(1);
 });
 
-test('axe finds nothing on any state of the desk', async ({ page }) => {
-  // Ten scans in one test.
+test('axe finds nothing on the queue and its bulk fixes', async ({ page }) => {
+  // Six scans in one test: three states, two themes.
   test.slow();
   await page.goto('/desk');
   await expect(queue(page).getByRole('link').first()).toBeAttached();
@@ -288,7 +288,10 @@ test('axe finds nothing on any state of the desk', async ({ page }) => {
   await page.getByRole('button', { name: 'Stage 7 fixes' }).click();
   await expect(page.getByText('Pick a fix first.')).toBeVisible();
   await expectNoViolations(page);
+});
 
+test('axe finds nothing on each other kind of problem', async ({ page }) => {
+  test.slow();
   for (const issue of [
     'dup.qr-halden35.qr-halden35b',
     'bc.pt02501',
@@ -299,7 +302,10 @@ test('axe finds nothing on any state of the desk', async ({ page }) => {
     await expect(page.getByRole('radio').first()).toBeVisible();
     await expectNoViolations(page);
   }
+});
 
+test('axe finds nothing on a staged fix, a save and the reset dialog', async ({ page }) => {
+  test.slow();
   await page.goto(OPEN_GAP);
   await stageLaterPart(page);
   await expect(page.getByRole('columnheader', { name: 'After' })).toBeVisible();

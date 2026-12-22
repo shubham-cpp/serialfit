@@ -16,7 +16,7 @@ const meta = {
   args: { item: fitsItem, title: 'Brake disc 340 mm' },
   decorators: [
     (Story) => (
-      <div className="w-80 rounded-lg border bg-card">
+      <div className="w-80 surface">
         <Story />
       </div>
     ),

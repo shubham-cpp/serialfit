@@ -3,7 +3,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 /** The shape of the part page while its answer loads: title, answer, timeline and details. */
 export function PartSkeleton() {
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6">
+    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
       <p role="status" className="sr-only">
         Loading the part.
       </p>
@@ -14,19 +14,19 @@ export function PartSkeleton() {
         </div>
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="space-y-5">
-            <div className="space-y-3 rounded-lg border bg-card p-4">
+            <div className="space-y-3 surface p-4 sm:p-5">
               <Skeleton className="h-5 w-56" />
               <Skeleton className="h-8" />
               <Skeleton className="h-12 w-72" />
               <Skeleton className="h-9 w-40" />
             </div>
-            <div className="space-y-3 rounded-lg border bg-card p-4">
+            <div className="space-y-3 surface p-4 sm:p-5">
               <Skeleton className="h-6 w-64" />
               <Skeleton className="h-20" />
               <Skeleton className="h-36" />
             </div>
           </div>
-          <div className="space-y-4 rounded-lg border bg-card p-4">
+          <div className="space-y-4 surface p-4 sm:p-5">
             <Skeleton className="h-28" />
             <Skeleton className="h-7 w-32" />
             <Skeleton className="h-36" />

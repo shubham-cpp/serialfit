@@ -15,8 +15,8 @@ import { PartImage } from './part-image';
 
 function Panel({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="space-y-3 rounded-lg border bg-card p-4">
-      <h2 className="text-base font-semibold">{title}</h2>
+    <section className="space-y-3 surface p-4 sm:p-5">
+      <h2 className="text-heading">{title}</h2>
       {children}
     </section>
   );
@@ -75,7 +75,7 @@ export function PartAnswer({ data }: { data: PartResponse }) {
   const unknown = answer.status === 'unknown';
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6">
+    <div className="mx-auto w-full max-w-6xl space-y-5 px-4 py-6 sm:px-6 sm:py-8">
       <div className="space-y-2">
         <nav aria-label="Breadcrumb">
           <ol className="flex flex-wrap items-center gap-1.5 text-sm tabular-nums">
@@ -90,7 +90,7 @@ export function PartAnswer({ data }: { data: PartResponse }) {
             </li>
           </ol>
         </nav>
-        <h1 className="text-xl font-semibold tabular-nums">
+        <h1 className="text-title tabular-nums">
           <span className="whitespace-nowrap">{part.partNumber}</span>{' '}
           <span className="font-normal">
             <DataText>{part.name}</DataText>
@@ -100,10 +100,7 @@ export function PartAnswer({ data }: { data: PartResponse }) {
 
       <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
         <div className="space-y-5">
-          <section
-            aria-labelledby="answer-title"
-            className="space-y-3 rounded-lg border bg-card p-4"
-          >
+          <section aria-labelledby="answer-title" className="space-y-3 surface p-4 sm:p-5">
             <h2
               id="answer-title"
               className="text-sm font-medium text-muted-foreground tabular-nums"
@@ -113,7 +110,7 @@ export function PartAnswer({ data }: { data: PartResponse }) {
             </h2>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
               <StatusBadge status={answer.status} large />
-              <p className="text-sm font-medium">
+              <p className="text-sm font-medium text-pretty">
                 <DataText
                   link={
                     replacement && {
@@ -197,7 +194,7 @@ export function PartAnswer({ data }: { data: PartResponse }) {
           ) : null}
         </div>
 
-        <aside aria-label="Part details" className="space-y-4 rounded-lg border bg-card p-4">
+        <aside aria-label="Part details" className="space-y-4 surface p-4 sm:p-5">
           <PartImage drawing={part.drawing} />
           <div className="flex items-baseline justify-between gap-3 tabular-nums">
             {/* When the part is replaced, the price to order at is in the answer. */}

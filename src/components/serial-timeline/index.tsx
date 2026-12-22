@@ -144,7 +144,7 @@ export function SerialTimeline({
                           className={cn(
                             'h-full rounded-sm border',
                             row.partId === highlighted
-                              ? 'border-2 border-primary bg-primary-soft'
+                              ? 'border-2 border-brand bg-brand-soft'
                               : 'border-input bg-card',
                           )}
                         />
@@ -223,7 +223,7 @@ export function SerialTimeline({
                 className={cn(
                   'border-b align-top last:border-b-0',
                   // Inside a gap or a conflict, that is the line to read.
-                  here && (!inZone || entry.kind !== 'part') && 'bg-primary-soft',
+                  here && (!inZone || entry.kind !== 'part') && 'bg-brand-soft',
                 )}
               >
                 <th scope="row" className="py-1.5 pr-3 pl-1 text-left font-normal">

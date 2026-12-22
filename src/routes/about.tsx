@@ -12,10 +12,10 @@ export const Route = createFileRoute('/about')({
 
 function AboutPage() {
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-6">
+    <section className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <div className="max-w-prose space-y-6 text-sm">
         <div className="space-y-3">
-          <h1 className="text-xl font-semibold">About SerialFit</h1>
+          <h1 className="text-title">About SerialFit</h1>
           <p>
             SerialFit answers whether a part fits a machine by its serial number. When the records
             cannot answer, it says Unknown and explains why. It has two halves:
@@ -32,7 +32,7 @@ function AboutPage() {
           </ul>
         </div>
         <div className="space-y-3">
-          <h2 className="text-base font-semibold">Try it in 3 minutes</h2>
+          <h2 className="text-heading">Try it in 3 minutes</h2>
           <ol className="list-decimal space-y-1 pl-5">
             <li>
               <Link

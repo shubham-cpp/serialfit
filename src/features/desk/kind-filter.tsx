@@ -59,7 +59,7 @@ export function KindFilter({ queue, kind, onChange, hiddenOnPhone }: KindFilterP
             if (rowRef.current) showWhole(rowRef.current, event.currentTarget);
           }}
           className={cn(
-            'shrink-0 rounded-md border bg-card px-2 py-1 text-xs font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:min-h-11 max-lg:px-3',
+            'shrink-0 rounded-full border bg-card px-2.5 py-1 transition-colors text-xs font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:min-h-11 max-lg:px-3',
             // Pressed is a darker edge and an underline, not only another colour.
             'aria-pressed:border-foreground aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-4',
           )}

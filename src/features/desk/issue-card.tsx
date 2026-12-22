@@ -25,9 +25,9 @@ export function IssueCard({ issue, open, staged, selected, onToggle, onKeyDown }
     <div
       className={cn(
         // Forced colours would draw a transparent edge, so every row would look open.
-        'relative flex items-start border-b border-l-4 border-l-transparent hover:bg-accent forced-colors:border-l-[Canvas]',
+        'relative flex items-start border-b border-l-3 border-l-transparent transition-[background-color] hover:bg-accent forced-colors:border-l-[Canvas]',
         open &&
-          'border-l-primary bg-primary-soft hover:bg-primary-soft forced-colors:border-l-[Highlight]',
+          'border-l-brand bg-brand-soft hover:bg-brand-soft forced-colors:border-l-[Highlight]',
       )}
     >
       {/* The label is the touch target, and lies above the link that covers the card. */}
@@ -40,7 +40,7 @@ export function IssueCard({ issue, open, staged, selected, onToggle, onKeyDown }
           checked={selected}
           onChange={onToggle}
           onKeyDown={onKeyDown}
-          className="mt-0.5 size-4 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="mt-0.5 size-4 accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
         />
       </label>
       <Link
@@ -57,7 +57,7 @@ export function IssueCard({ issue, open, staged, selected, onToggle, onKeyDown }
           <Icon aria-hidden="true" className="size-3.5 shrink-0" />
           {label}
           {staged ? (
-            <span className="ml-auto inline-flex items-center gap-1 font-semibold text-primary">
+            <span className="ml-auto inline-flex items-center gap-1 font-semibold text-brand">
               <CheckIcon aria-hidden="true" className="size-3.5" />
               Staged
             </span>

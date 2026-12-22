@@ -9,9 +9,11 @@ import { cn } from '@/lib/utils';
  */
 export function DeskPage({ children }: { children?: ReactNode }) {
   return (
-    <section className={cn('mx-auto flex w-full flex-1 flex-col gap-4 px-4 py-4', deskWidthClass)}>
+    <section
+      className={cn('mx-auto flex w-full flex-1 flex-col gap-4 px-4 py-4 sm:px-6', deskWidthClass)}
+    >
       <div>
-        <h1 className="text-xl font-semibold">Fitment desk</h1>
+        <h1 className="text-title">Fitment desk</h1>
         <p className="text-sm text-muted-foreground">
           Review the data problems that make answers Unknown, and fix them.
         </p>
@@ -28,7 +30,7 @@ export function DeskPage({ children }: { children?: ReactNode }) {
 export function DeskLoading() {
   return (
     <DeskPage>
-      <div className="min-h-dvh space-y-3 rounded-lg border bg-card p-4 lg:min-h-[calc(100dvh-8.5rem)]">
+      <div className="min-h-dvh space-y-3 surface p-4 sm:p-5 lg:min-h-[calc(100dvh-9.875rem)]">
         <p role="status" className="text-sm text-muted-foreground">
           {LOADING_DESK}
         </p>

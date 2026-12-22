@@ -69,14 +69,14 @@ export function StagedTray({
       aria-labelledby="staged-title"
       // On a wide screen it ends where the queue does: a long list scrolls inside, so Save stays in
       // view.
-      className="flex flex-col gap-3 rounded-lg border bg-card p-4 xl:max-h-[calc(100dvh-8.5rem)]"
+      className="flex flex-col gap-3 surface p-4 sm:p-5 xl:max-h-[calc(100dvh-9.875rem)]"
     >
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2
           ref={titleRef}
           id="staged-title"
           tabIndex={-1}
-          className="text-base font-semibold whitespace-nowrap tabular-nums outline-none"
+          className="text-heading whitespace-nowrap tabular-nums outline-none"
         >
           Staged fixes{staged.length > 0 ? ` (${staged.length})` : ''}
         </h2>

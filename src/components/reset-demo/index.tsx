@@ -16,7 +16,7 @@ export function ResetDemo() {
     <>
       <Button
         ref={buttonRef}
-        variant="outline"
+        variant="ghost"
         aria-haspopup="dialog"
         aria-expanded={open}
         onClick={() => {

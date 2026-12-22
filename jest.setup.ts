@@ -17,11 +17,12 @@ Object.defineProperty(HTMLElement.prototype, 'offsetHeight', { configurable: tru
 // The size of a scroll area: a virtual list inside one draws nothing at 0.
 Object.defineProperty(HTMLElement.prototype, 'clientHeight', { configurable: true, value: 400 });
 
-// jsdom has no matchMedia. Tests see a desktop unless they set `window.testWidth` smaller.
+// jsdom has no matchMedia. Tests see a desktop with a light system, unless
+// they set `window.testWidth` smaller.
 window.matchMedia = (query) => {
   const rem = Number(/min-width: (\d+)rem/.exec(query)?.[1] ?? 0);
   return {
-    matches: (window.testWidth ?? 1280) >= rem * 16,
+    matches: !query.includes('dark') && (window.testWidth ?? 1280) >= rem * 16,
     media: query,
     addEventListener: () => undefined,
     removeEventListener: () => undefined,

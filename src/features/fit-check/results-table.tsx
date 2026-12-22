@@ -43,13 +43,13 @@ export function ResultsTable({
 
   return (
     // Clip, not hidden: a hidden overflow would make this the scroll box and unstick the header.
-    <div className="overflow-clip rounded-lg border bg-card">
+    <div className="overflow-clip surface">
       <table
         aria-label={label}
         aria-rowcount={answers.length + 1}
         className="w-full table-fixed text-sm"
       >
-        <thead className="sticky top-0 z-10 bg-secondary shadow-[0_1px_0_var(--border)]">
+        <thead className="sticky top-0 z-10 bg-muted text-muted-foreground shadow-[0_1px_0_var(--border)]">
           <tr aria-rowindex={1}>
             {columns.map(({ sort, label: column, width }) => {
               const active = sort === sorted;
@@ -63,7 +63,7 @@ export function ResultsTable({
                   key={column}
                   scope="col"
                   {...(active ? { 'aria-sort': descending ? 'descending' : 'ascending' } : {})}
-                  className={cn('px-1 py-1 text-left text-xs font-semibold', width)}
+                  className={cn('px-1 py-1 text-left text-xs font-medium', width)}
                 >
                   {sort === null ? (
                     <span className="px-2">{column}</span>
@@ -76,12 +76,12 @@ export function ResultsTable({
                           order: active && !descending ? 'desc' : undefined,
                         });
                       }}
-                      className="inline-flex h-11 lg:h-7 items-center gap-1 rounded-md px-2 hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring"
+                      className="inline-flex h-11 lg:h-7 items-center gap-1 rounded-md px-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
                     >
                       {column}
                       <SortIcon
                         aria-hidden="true"
-                        className={cn('size-3.5', !active && 'text-muted-foreground')}
+                        className={cn('size-3.5', active && 'text-foreground')}
                       />
                     </button>
                   )}

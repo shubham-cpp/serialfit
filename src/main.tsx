@@ -2,8 +2,11 @@ import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from '@/app';
 import { startMonitoring } from '@/lib/monitoring';
+import { syncBrowserBar } from '@/lib/theme';
 import { makeQueryClient, makeRouter } from '@/router';
 import './index.css';
+
+syncBrowserBar();
 
 const queryClient = makeQueryClient();
 const router = makeRouter(queryClient);

@@ -9,6 +9,7 @@ import {
 } from '@tanstack/react-router';
 import { useEffect, type MouseEvent } from 'react';
 import { AppError } from '@/components/app-error';
+import { ThemeSwitch } from '@/components/theme-switch';
 import { ResetDemo } from '@/components/reset-demo';
 import { NotFound } from '@/components/not-found';
 import { DISCLAIMER } from '@/lib/disclaimer';
@@ -37,9 +38,9 @@ export const Route = createRootRouteWithContext<RouterContext>()({
   }),
 });
 
-// The current page gets an underline and heavier text, not only a colour change.
+// The current page has a filled pill and darker text. Forced colours drop both, so it is underlined.
 const navLinkClass =
-  'whitespace-nowrap rounded-md px-2 py-1.5 max-lg:py-3 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring aria-[current=page]:font-semibold aria-[current=page]:text-foreground aria-[current=page]:underline aria-[current=page]:decoration-primary aria-[current=page]:decoration-2 aria-[current=page]:underline-offset-[6px]';
+  'block rounded-full px-2.5 py-1.5 sm:px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:py-3 aria-[current=page]:bg-secondary aria-[current=page]:text-foreground forced-colors:aria-[current=page]:underline';
 
 function skipToMain(event: MouseEvent<HTMLAnchorElement>) {
   // Move focus without changing the URL, so the router does not see a new location.
@@ -68,6 +69,22 @@ function useFocusHeadingOnNavigate() {
   );
 }
 
+/** A serial range with a mark on it: the timeline, as small as it goes. */
+function Mark() {
+  return (
+    <svg aria-hidden="true" viewBox="0 0 20 20" className="size-5">
+      <rect width="20" height="20" rx="6" className="fill-foreground" />
+      <path
+        d="M4.5 12.5h11"
+        className="stroke-background/50"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
+      <path d="M11.5 6v8" className="stroke-background" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  );
+}
+
 function RootLayout() {
   useFocusHeadingOnNavigate();
   const onDesk = useMatch({ from: '/desk', shouldThrow: false }) !== undefined;
@@ -86,11 +103,17 @@ function RootLayout() {
       <header className="border-b bg-card">
         {/* All of it wraps: wide fonts and wider text spacing do not fit a narrow screen. */}
         <div
-          className={cn('mx-auto flex min-h-12 flex-wrap items-center justify-between px-4', width)}
+          className={cn(
+            'mx-auto flex min-h-14 flex-wrap items-center justify-between gap-x-3 px-4 max-lg:py-1.5 sm:px-6',
+            width,
+          )}
         >
-          <div className="flex flex-wrap items-baseline gap-x-3">
+          <div className="flex flex-wrap items-center gap-x-2 sm:gap-x-4">
             {/* Plain text: "Fit check" is the home link, so only one link is marked current. */}
-            <span className="text-sm font-semibold tracking-tight">SerialFit</span>
+            <span className="flex items-center gap-2 text-[0.9375rem] font-semibold tracking-tight">
+              <Mark />
+              <span className="max-sm:sr-only">SerialFit</span>
+            </span>
             <nav aria-label="Main">
               <ul className="flex flex-wrap items-center gap-0.5 sm:gap-1">
                 <li>
@@ -115,7 +138,10 @@ function RootLayout() {
               </ul>
             </nav>
           </div>
-          <ResetDemo />
+          <div className="flex items-center gap-1 sm:gap-2">
+            <ResetDemo />
+            <ThemeSwitch />
+          </div>
         </div>
       </header>
       {/* Bare on purpose: each page sets its own width, so the desk can use the full screen. */}
@@ -123,7 +149,9 @@ function RootLayout() {
         <Outlet />
       </main>
       <footer className="border-t">
-        <p className={cn('mx-auto px-4 py-4 text-xs text-muted-foreground', width)}>{DISCLAIMER}</p>
+        <p className={cn('mx-auto px-4 py-5 text-xs sm:px-6 text-muted-foreground', width)}>
+          {DISCLAIMER}
+        </p>
       </footer>
     </div>
   );

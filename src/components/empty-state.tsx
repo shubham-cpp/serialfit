@@ -19,10 +19,10 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-lg border bg-card p-4 sm:p-6">
+    <div className="flex flex-col items-start gap-3 surface p-4 sm:p-6">
       <div className="flex items-center gap-2">
         <Icon aria-hidden="true" className="size-5 shrink-0 text-muted-foreground" />
-        <Title className="text-base font-semibold">{title}</Title>
+        <Title className="text-heading">{title}</Title>
       </div>
       <div className="max-w-prose text-sm text-muted-foreground">{children}</div>
       {action}

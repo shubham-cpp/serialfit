@@ -70,8 +70,8 @@ export const Route = createFileRoute('/parts/$partId')({
 
 function PartNotFound() {
   return (
-    <section className="mx-auto w-full max-w-6xl space-y-3 px-4 py-6">
-      <h1 className="text-xl font-semibold">Part not found</h1>
+    <section className="mx-auto w-full max-w-6xl space-y-3 px-4 py-6 sm:px-6 sm:py-8">
+      <h1 className="text-title">Part not found</h1>
       <p className="text-sm text-muted-foreground">This part is not in the catalogue.</p>
       <BackLink>Go to the fit check</BackLink>
     </section>

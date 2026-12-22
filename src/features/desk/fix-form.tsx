@@ -78,7 +78,7 @@ export function FixForm({ detail, staged, onStage, onUnstage, next = null }: Fix
         aria-describedby={error?.field === 'choice' ? `${baseId}-error` : undefined}
         className="space-y-1"
       >
-        <legend className="pb-1 text-base font-semibold">Pick a fix</legend>
+        <legend className="pb-1 text-heading">Pick a fix</legend>
         {detail.kind === 'broken-chain' ? (
           <p className="pb-1 text-sm">
             <DataText>{`${detail.link.from.partNumber ?? ''} is: ${detail.link.name}.`}</DataText>
@@ -102,7 +102,7 @@ export function FixForm({ detail, staged, onStage, onUnstage, next = null }: Fix
                     setPicked(key);
                     setError(null);
                   }}
-                  className="mt-0.5 size-4 shrink-0 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="mt-0.5 size-4 shrink-0 accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                 />
                 <span className="text-sm">
                   <span id={`${id}-label`} className="block font-medium">

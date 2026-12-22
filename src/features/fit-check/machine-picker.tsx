@@ -12,6 +12,7 @@ import {
   NativeSelectOption,
 } from '@/components/ui/native-select';
 import { formatSerial, formatSpan, parseSerial } from '@/core/client';
+import { cn } from '@/lib/utils';
 import type { FitSearch } from './search';
 
 type MachinePickerProps = {
@@ -20,6 +21,8 @@ type MachinePickerProps = {
   onPick: (machine: { model: string; serial: number }) => void;
   /** The URL names a record that was merged into another machine: this is that machine. */
   onMerged: (model: string) => void;
+  /** The start screen: a narrow form with large fields. Otherwise one row above the answers. */
+  start?: boolean;
 };
 
 /** What the visitor typed and has not submitted. null: untouched, so the URL's value shows. */
@@ -38,6 +41,7 @@ export function MachinePicker({
   serial: urlSerial,
   onPick,
   onMerged,
+  start = false,
 }: MachinePickerProps) {
   const { data, error, refetch } = useQuery(modelsQuery());
   const models = data?.models ?? [];
@@ -98,7 +102,12 @@ export function MachinePicker({
       noValidate
       onSubmit={submit}
       aria-label="Machine"
-      className="grid gap-x-3 gap-y-4 rounded-lg border bg-card p-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]"
+      className={cn(
+        'grid gap-x-3 gap-y-4 surface p-4 sm:p-5',
+        start
+          ? 'relative shadow-float sm:p-8 [&_:is(select,input)]:h-11 [&_button[type=submit]]:h-11'
+          : 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]',
+      )}
     >
       <div className="space-y-1.5">
         <label htmlFor="machine" className="block text-sm font-medium">
@@ -195,7 +204,7 @@ export function MachinePicker({
         </div>
       </div>
 
-      <Button type="submit" size="lg" className="px-4 sm:mt-[1.625rem]">
+      <Button type="submit" size="lg" className={cn(!start && 'sm:mt-[1.625rem]')}>
         Check fit
       </Button>
     </form>

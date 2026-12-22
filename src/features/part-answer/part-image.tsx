@@ -29,7 +29,7 @@ export function PartImage({ drawing }: { drawing: string | null }) {
         height={200}
         loading="lazy"
         decoding="async"
-        className="h-28 w-full rounded-md border bg-[#f3f6f7] object-contain"
+        className="h-28 w-full rounded-md border bg-[#f3f6f7] object-contain dark:hue-rotate-180 dark:invert-90"
       />
       <figcaption className="text-xs text-muted-foreground">
         Typical {name}. Not this exact part.

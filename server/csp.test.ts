@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { allowSentry } from './csp.ts';
 
@@ -17,4 +18,14 @@ test('without a DSN the policy stays closed', () => {
 
 test('vercel.json has the text that a DSN is added to', () => {
   expect(vercel).toContain("connect-src 'self';");
+});
+
+test('the policy allows the theme script of index.html, and no other inline script', () => {
+  const html = readFileSync(new URL('../index.html', `file://${__filename}`), 'utf8');
+  const inline = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(([, text]) => text ?? '');
+  const hashes = inline.map(
+    (text) => `'sha256-${createHash('sha256').update(text).digest('base64')}'`,
+  );
+  expect(hashes).toHaveLength(1);
+  expect(vercel).toContain(`script-src 'self' ${hashes.join(' ')};`);
 });

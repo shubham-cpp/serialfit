@@ -32,7 +32,7 @@ export const Table: Story = {
 export const Cards: Story = {
   render: () => (
     <section aria-labelledby="results">
-      <h2 id="results" className="pb-3 text-base font-semibold">
+      <h2 id="results" className="pb-3 text-heading">
         Parts
       </h2>
       <ResultsCards answers={fitResponse.items} label={label} />

@@ -52,13 +52,13 @@ export function IssuePane({
   const issue = data?.issue ?? row;
   const gone = error instanceof ApiError && error.code === 'issue-not-found';
   return (
-    <section aria-labelledby="issue-title" className="space-y-5 rounded-lg border bg-card p-4">
+    <section aria-labelledby="issue-title" className="space-y-5 surface p-4 sm:p-5">
       <div className="space-y-1">
         <h2
           ref={titleRef}
           id="issue-title"
           tabIndex={-1}
-          className="text-lg font-semibold outline-none"
+          className="text-lg font-semibold tracking-[-0.01em] outline-none"
         >
           {gone ? 'Problem not found' : issue ? issueTitle(issue) : 'Loading the problem'}
         </h2>
@@ -95,7 +95,7 @@ export function IssuePane({
           </div>
           {staged ? (
             <section aria-labelledby="preview-title" className="space-y-2 border-t pt-4">
-              <h3 id="preview-title" className="text-base font-semibold">
+              <h3 id="preview-title" className="text-heading">
                 Before and after saving
               </h3>
               {preview.outcome ? (

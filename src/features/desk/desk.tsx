@@ -247,17 +247,17 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
       <section
         aria-labelledby="queue-title"
         className={cn(
-          'flex h-[70dvh] min-h-80 flex-col rounded-lg border bg-card lg:sticky lg:top-4 lg:row-span-2 lg:h-[calc(100dvh-8.5rem)] xl:row-span-1',
+          'flex h-[70dvh] min-h-80 flex-col overflow-clip surface lg:sticky lg:top-4 lg:row-span-2 lg:h-[calc(100dvh-9.875rem)] xl:row-span-1',
           // A phone shows the queue or a problem, not both.
           issueId !== null && 'max-lg:hidden',
         )}
       >
-        <div className="space-y-2.5 border-b p-2.5">
+        <div className="space-y-2.5 border-b p-3">
           <h2
             ref={queueTitleRef}
             id="queue-title"
             tabIndex={-1}
-            className="text-base font-semibold outline-none"
+            className="text-heading outline-none"
           >
             Problems
           </h2>
@@ -288,7 +288,7 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
                         ),
                       );
                     }}
-                    className="size-4 accent-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                    className="size-4 accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
                   />
                   Select all
                 </label>

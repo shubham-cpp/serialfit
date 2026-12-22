@@ -7,8 +7,8 @@ export function StatusBadge({ status, large = false }: { status: FitStatus; larg
   return (
     <span
       className={cn(
-        'inline-flex w-fit items-center gap-1 rounded-md border font-medium whitespace-nowrap',
-        large ? 'px-2.5 py-1 text-base' : 'px-1.5 py-0.5 text-xs',
+        'inline-flex w-fit items-center gap-1 rounded-full border font-medium whitespace-nowrap',
+        large ? 'py-1 pr-3 pl-2 text-base' : 'py-0.5 pr-2 pl-1.5 text-xs',
         badge,
       )}
     >

@@ -10,7 +10,7 @@ export const PAGE_ERROR_TITLE = 'This page did not load';
  */
 export function PageError({ error }: { error: unknown }) {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <ErrorState
         title={PAGE_ERROR_TITLE}
         titleAs="h1"

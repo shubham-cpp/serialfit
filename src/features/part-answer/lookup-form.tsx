@@ -96,13 +96,8 @@ export function LookupForm({ partId, modelId, serial, serialText }: LookupFormPr
   );
 
   return (
-    <section aria-labelledby={LOOKUP_TITLE_ID} className="space-y-3 rounded-lg border bg-card p-4">
-      <h2
-        ref={titleRef}
-        id={LOOKUP_TITLE_ID}
-        tabIndex={-1}
-        className="text-base font-semibold outline-none"
-      >
+    <section aria-labelledby={LOOKUP_TITLE_ID} className="space-y-3 surface p-4 sm:p-5">
+      <h2 ref={titleRef} id={LOOKUP_TITLE_ID} tabIndex={-1} className="text-heading outline-none">
         Ask for a look-up
       </h2>
       {/* Always mounted, so the reference is announced when it arrives. */}
