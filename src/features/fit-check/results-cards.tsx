@@ -1,18 +1,20 @@
+import type { FitItem } from '@/api-client/types';
 import { DeskLinks } from './desk-links';
 import { FitResultCard } from './fit-result-card';
-import { shortTitle, type PositionGroup } from './group';
+import { shortTitle } from './group';
 import { useGroupVirtualizer } from './use-group-virtualizer';
 
-type ResultsCardsProps = { groups: readonly PositionGroup[]; label: string };
+type ResultsCardsProps = { answers: readonly FitItem[]; label: string };
 
 /** The phone list: one card per position. A position with one answer is that answer. */
-export function ResultsCards({ groups, label }: ResultsCardsProps) {
-  const { startRef, items, measureElement, before, after } = useGroupVirtualizer<HTMLUListElement>(
-    groups,
-    // Measured at 390px. The closer these are, the less the page shifts when Back returns to it.
-    (group) =>
-      (group.items.length === 1 ? 76 : 44 + group.items.length * 65) + group.issueIds.length * 60,
-  );
+export function ResultsCards({ answers, label }: ResultsCardsProps) {
+  const { groups, startRef, items, measureElement, before, after } =
+    useGroupVirtualizer<HTMLUListElement>(
+      answers,
+      // Measured at 390px. The closer these are, the less the scroll bar jumps.
+      (group) =>
+        (group.items.length === 1 ? 76 : 44 + group.items.length * 65) + group.issueIds.length * 60,
+    );
   return (
     // Safari drops the list role when list-style is none.
     // eslint-disable-next-line jsx-a11y/no-redundant-roles

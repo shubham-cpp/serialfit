@@ -108,41 +108,46 @@ test('a serial with its prefix gets its one spelling in the address', async ({ p
   await expect(page).toHaveURL(DEMO);
 });
 
-test('only the rows near the screen are in the page, and Back returns to the same place', async ({
-  page,
-}) => {
-  await page.goto(DEMO);
-  await expect(summary(page)).toHaveText('274 answers covering 232 parts.');
-  const links = page.getByRole('main').getByRole('link', { name: /^SF-/ });
-  await expect(links.first()).toBeVisible();
-  expect(await links.count()).toBeLessThan(120);
+// Larger text makes every row taller than the list expects, as another font does.
+for (const fontSize of ['16px', '20px']) {
+  test(`only the rows near the screen are in the page, and Back returns to the same place (${fontSize} text)`, async ({
+    page,
+  }) => {
+    await page.goto(DEMO);
+    await page.addStyleTag({ content: `html { font-size: ${fontSize} }` });
+    await expect(summary(page)).toHaveText('274 answers covering 232 parts.');
+    const links = page.getByRole('main').getByRole('link', { name: /^SF-/ });
+    await expect(links.first()).toBeVisible();
+    expect(await links.count()).toBeLessThan(120);
 
-  await page.evaluate(() => {
-    window.scrollTo(0, 6000);
+    await page.evaluate(() => {
+      window.scrollTo(0, 6000);
+    });
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(5000);
+    // The first part well inside the screen, once the list has drawn the rows of this place.
+    let name = '';
+    let href = '';
+    await expect(async () => {
+      for (const link of await links.all()) {
+        const box = await link.boundingBox({ timeout: 500 });
+        if (!box || box.y < 100 || box.y > 600) continue;
+        name = (await link.textContent()) ?? '';
+        href = (await link.getAttribute('href')) ?? '';
+        break;
+      }
+      expect(href).not.toBe('');
+    }).toPass();
+    // By its address, which has the position: the same part can be in the list twice.
+    const link = page.locator(`a[href="${href}"]`);
+    const topOf = async () => (await link.boundingBox())?.y ?? Infinity;
+    const before = await topOf();
+    await link.click();
+    await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
+    await page.goBack();
+    await expect(link).toBeInViewport();
+    await expect.poll(async () => Math.abs((await topOf()) - before)).toBeLessThan(5);
   });
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(5000);
-  // The first part well inside the screen, once the list has drawn the rows of this place.
-  let name = '';
-  await expect(async () => {
-    for (const link of await links.all()) {
-      const box = await link.boundingBox({ timeout: 500 });
-      if (!box || box.y < 100 || box.y > 600) continue;
-      name = (await link.textContent()) ?? '';
-      break;
-    }
-    expect(name).not.toBe('');
-  }).toPass();
-  // Where the link is on the screen, not how far the page scrolled: the rows above it are
-  // estimated again after Back, and the list corrects the scroll for them.
-  const link = page.getByRole('link', { name, exact: true }).first();
-  const topOf = async () => (await link.boundingBox())?.y ?? Infinity;
-  const before = await topOf();
-  await link.click();
-  await expect(page.getByRole('heading', { level: 1 })).toContainText(name);
-  await page.goBack();
-  await expect(link).toBeInViewport();
-  expect(Math.abs((await topOf()) - before)).toBeLessThan(200);
-});
+}
 
 test('the desktop table says how it is sorted', async ({ page, isMobile }) => {
   test.skip(isMobile, 'Small screens have cards, and sort in the filter sheet.');

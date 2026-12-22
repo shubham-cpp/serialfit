@@ -1,8 +1,8 @@
 import { ArrowDownIcon, ArrowUpIcon, ChevronsUpDownIcon } from 'lucide-react';
+import type { FitItem } from '@/api-client/types';
 import { cn } from '@/lib/utils';
 import { FitResultRow } from './fit-result-row';
 import type { ChangeSearch } from './filter-fields';
-import type { PositionGroup } from './group';
 import type { FitSearch } from './search';
 import { useGroupVirtualizer } from './use-group-virtualizer';
 
@@ -15,8 +15,7 @@ const COLUMNS = [
 ] as const;
 
 type ResultsTableProps = {
-  groups: readonly PositionGroup[];
-  total: number;
+  answers: readonly FitItem[];
   search: FitSearch;
   onChange: ChangeSearch;
   /** Off on a tablet: there the position is a second line under the part's name. */
@@ -26,8 +25,7 @@ type ResultsTableProps = {
 };
 
 export function ResultsTable({
-  groups,
-  total,
+  answers,
   search,
   onChange,
   positionColumn,
@@ -35,9 +33,9 @@ export function ResultsTable({
 }: ResultsTableProps) {
   const columns = positionColumn ? COLUMNS : COLUMNS.slice(1);
   // Most rows take one line of 24px plus padding; the real height is measured once rendered.
-  const { startRef, items, measureElement, before, after } =
+  const { groups, startRef, items, measureElement, before, after } =
     useGroupVirtualizer<HTMLTableSectionElement>(
-      groups,
+      answers,
       (group) => group.items.length * (positionColumn ? 41 : 57),
     );
   const sorted = search.sort ?? 'position';
@@ -46,7 +44,11 @@ export function ResultsTable({
   return (
     // Clip, not hidden: a hidden overflow would make this the scroll box and unstick the header.
     <div className="overflow-clip rounded-lg border bg-card">
-      <table aria-label={label} aria-rowcount={total + 1} className="w-full table-fixed text-sm">
+      <table
+        aria-label={label}
+        aria-rowcount={answers.length + 1}
+        className="w-full table-fixed text-sm"
+      >
         <thead className="sticky top-0 z-10 bg-secondary shadow-[0_1px_0_var(--border)]">
           <tr aria-rowindex={1}>
             {columns.map(({ sort, label: column, width }) => {

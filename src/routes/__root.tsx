@@ -84,15 +84,15 @@ function RootLayout() {
         Skip to content
       </a>
       <header className="border-b bg-card">
-        {/* Wraps when the reader sets wider text spacing on a narrow screen. */}
+        {/* All of it wraps: wide fonts and wider text spacing do not fit a narrow screen. */}
         <div
           className={cn('mx-auto flex min-h-12 flex-wrap items-center justify-between px-4', width)}
         >
-          <div className="flex items-baseline gap-3">
+          <div className="flex flex-wrap items-baseline gap-x-3">
             {/* Plain text: "Fit check" is the home link, so only one link is marked current. */}
             <span className="text-sm font-semibold tracking-tight">SerialFit</span>
             <nav aria-label="Main">
-              <ul className="flex items-center gap-0.5 sm:gap-1">
+              <ul className="flex flex-wrap items-center gap-0.5 sm:gap-1">
                 <li>
                   <Link
                     to="/"

@@ -18,7 +18,6 @@ import { count } from '@/lib/format';
 import { useMediaQuery } from '@/lib/use-media-query';
 import { cn } from '@/lib/utils';
 import { CategoryField, type ChangeSearch } from './filter-fields';
-import { groupByPosition } from './group';
 import { ResultsCards } from './results-cards';
 import { ResultsSkeleton } from './results-skeleton';
 import { ResultsTable } from './results-table';
@@ -236,7 +235,6 @@ type AnswersProps = {
 function Answers({ data, stale, search, onChange }: AnswersProps) {
   const table = useMediaQuery(TABLE_QUERY);
   const wide = useMediaQuery(WIDE_QUERY);
-  const groups = groupByPosition(data.items);
   const label = `Answers for ${machineOf(data)}`;
   const { duplicate } = data;
 
@@ -255,15 +253,14 @@ function Answers({ data, stale, search, onChange }: AnswersProps) {
         <NothingFound data={data} search={search} onChange={onChange} />
       ) : table ? (
         <ResultsTable
-          groups={groups}
-          total={data.items.length}
+          answers={data.items}
           search={search}
           onChange={onChange}
           positionColumn={wide}
           label={label}
         />
       ) : (
-        <ResultsCards groups={groups} label={label} />
+        <ResultsCards answers={data.items} label={label} />
       )}
     </div>
   );

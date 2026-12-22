@@ -1,7 +1,6 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import { fitResponse } from '@/test/fixtures';
 import { withRouter } from '../../../.storybook/with-router';
-import { groupByPosition } from './group';
 import { ResultsCards } from './results-cards';
 import { ResultsTable } from './results-table';
 import { StartState } from './start-state';
@@ -16,15 +15,13 @@ const meta = {
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-const groups = groupByPosition(fitResponse.items);
 const label = 'Answers for Brannvik Varde 25 at BFB-31000';
 
 export const BeforeAMachineIsPicked: Story = { render: () => <StartState /> };
 export const Table: Story = {
   render: () => (
     <ResultsTable
-      groups={groups}
-      total={fitResponse.items.length}
+      answers={fitResponse.items}
       search={{ sort: 'status', order: 'desc' }}
       onChange={() => undefined}
       positionColumn
@@ -38,7 +35,7 @@ export const Cards: Story = {
       <h2 id="results" className="pb-3 text-base font-semibold">
         Parts
       </h2>
-      <ResultsCards groups={groups} label={label} />
+      <ResultsCards answers={fitResponse.items} label={label} />
     </section>
   ),
 };
