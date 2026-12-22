@@ -2,7 +2,7 @@
 
 Serial-aware parts fitment, with a desk for fixing the data behind it: does this part fit my machine, at this serial number, and if nobody can tell, what has to be fixed?
 
-<!-- TODO after the first deploy: **[Open the live demo](https://...)** -->
+**[Open the live demo](https://serialfit.vercel.app/)**
 
 ![Part SF-BRK-00002 is Unknown on Brannvik Varde 25 at BFB-31000. A timeline of three brake pads shows a striped gap from BFB-30000 to BFB-31999, with the serial marked inside it. The table below it lists the same ranges.](docs/screenshots/part-page.png)
 

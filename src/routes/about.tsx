@@ -59,7 +59,13 @@ function AboutPage() {
             them.
           </p>
         </div>
-        {/* TODO after the first deploy: link the repository and the live demo here. */}
+        <p>
+          The source code, tests and design notes are on{' '}
+          <a href="https://github.com/shubham-cpp/serialfit" className={linkClass}>
+            GitHub
+          </a>
+          .
+        </p>
         <p className="text-muted-foreground">{DISCLAIMER}</p>
       </div>
     </section>

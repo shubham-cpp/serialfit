@@ -2,7 +2,7 @@
 
 The app runs on Vercel as static files and one function (`api/index.ts`). `vercel.json` holds the build command, the rewrites and the headers.
 
-Nothing has been deployed yet.
+Live at <https://serialfit.vercel.app/>.
 
 ## Set up the project
 
@@ -42,9 +42,7 @@ The headers on Vercel are static. Change `connect-src 'self'` in `vercel.json` t
 
 ## After the first deploy
 
-- [ ] `README.md`: put the live address in the TODO line at the top, and uncomment it.
-- [ ] `src/routes/about.tsx`: replace the TODO with links to the repository and the live demo.
-- [ ] This page: remove "Nothing has been deployed yet."
+Done on 2026-12-22: the live demo is https://serialfit.vercel.app/, linked from the top of the README, and the About page links the repository.
 
 Storybook is not published. `pnpm storybook` runs it locally.
 
