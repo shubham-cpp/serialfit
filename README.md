@@ -100,7 +100,7 @@ Why Vite, and why Babel in the tests: [Build tools](docs/build-tools.md). The sa
 
 ## Run it
 
-With Node 24 and pnpm 12.9.0:
+With Node 24 and pnpm 12.10.1:
 
 ```sh
 corepack enable    # gives you the pnpm version this repository pins
@@ -108,7 +108,7 @@ pnpm install
 pnpm build && pnpm start
 ```
 
-Without Corepack, `npm install -g pnpm@12.9.0` does the same.
+Without Corepack, `npm install -g pnpm@12.10.1` does the same.
 
 Or with Docker:
 

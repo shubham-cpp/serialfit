@@ -14,7 +14,7 @@ Live at <https://serialfit.vercel.app/>.
 
 | Variable                       | Value | Needed       | Why                                                                                                           |
 | ------------------------------ | ----- | ------------ | ------------------------------------------------------------------------------------------------------------- |
-| `ENABLE_EXPERIMENTAL_COREPACK` | `1`   | No           | Only if the build log does not end up on pnpm 12.9.0.                                                         |
+| `ENABLE_EXPERIMENTAL_COREPACK` | `1`   | No           | Only if the build log does not end up on pnpm 12.10.1.                                                        |
 | `VITE_SENTRY_DSN`              | A DSN | No           | Error reports. Also needs the change below.                                                                   |
 | `NODEJS_HELPERS`               | `0`   | Probably not | Turns off Vercel's request helpers, if they read a body before Express does. The local build did not need it. |
 
@@ -26,7 +26,7 @@ The headers on Vercel are static. Change `connect-src 'self'` in `vercel.json` t
 
 ## Check the preview
 
-- The build log names pnpm 12.9.0 and shows no `error TS`. The function builder prints type errors, but does not fail on them.
+- The build log names pnpm 12.10.1 and shows no `error TS`. The function builder prints type errors, but does not fail on them.
 - The demo works: save three fixes, reload, and Unknown stays 0.
 - In the browser's network panel, the saved cookie is `HttpOnly`, `Secure` and `SameSite=Lax`, and the page has its `Content-Security-Policy`.
 - A `text/plain` body is rejected. In the console of the preview's page, after "Reset demo data", this must print 400. It is a valid fix without the JSON content type:

@@ -6,7 +6,7 @@
 # The Node version of the Nix shell, pinned by digest (multi-arch index) like the images in CI.
 FROM docker.io/library/node:24.22.3-slim@sha256:873f586f3794f52281bd039bf02c048a0be08fde619338f9941bad1eb6b34530 AS build
 WORKDIR /app
-RUN npm install --global pnpm@12.9.0
+RUN npm install --global pnpm@12.10.1
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile
 COPY . .
