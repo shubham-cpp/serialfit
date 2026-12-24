@@ -29,7 +29,7 @@ const answer = ({ query }: ApiCall): { body: FitResponse } => {
     },
   };
 };
-const setUp = (fit: (call: ApiCall) => ReturnType<typeof apiFailure> = answer) =>
+const setUp = (fit: Parameters<typeof mockApi>[0][string] = answer) =>
   mockApi({
     'GET /models': () => ({ body: modelsResponse }),
     // Only a merged record's id is asked for by itself.
@@ -398,6 +398,26 @@ describe('results', () => {
     }));
     await renderApp(DEMO);
     await summary('1 answer covering 1 part. 1 position with no part.');
+  });
+
+  it('says what is on screen while a filter loads', async () => {
+    let send = () => undefined as void;
+    setUp((call) =>
+      call.query.has('status')
+        ? new Promise((resolve) => {
+            send = () => {
+              resolve(answer(call));
+            };
+          })
+        : answer(call),
+    );
+    const user = userEvent.setup();
+    await renderApp(DEMO);
+    await summary('4 answers covering 4 parts.');
+    await user.click(screen.getByRole('button', { name: /Unknown/ }));
+    expect(screen.getByRole('status')).toHaveTextContent('4 answers covering 4 parts.');
+    send();
+    await summary('1 of 4 answers.');
   });
 
   it('renders only the rows near the screen', async () => {

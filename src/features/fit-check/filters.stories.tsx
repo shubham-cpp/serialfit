@@ -49,11 +49,11 @@ export const ByText: Story = {
 
 function SheetWithItsButton() {
   const [open, setOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const button = useRef<HTMLButtonElement>(null);
   return (
     <>
       <Button
-        ref={triggerRef}
+        ref={button}
         onClick={() => {
           setOpen(true);
         }}
@@ -63,7 +63,7 @@ function SheetWithItsButton() {
       <FilterSheet
         open={open}
         onOpenChange={setOpen}
-        triggerRef={triggerRef}
+        triggerRef={button}
         search={{ category: 'brk' }}
         categories={fitResponse.categories}
         shown={2}
@@ -79,8 +79,8 @@ export const Sheet: Story = {
   play: async ({ canvasElement }) => {
     const button = within(canvasElement).getByRole('button', { name: 'Filter and sort' });
     await userEvent.click(button);
-    await screen.findByRole('dialog', { name: 'Filter and sort' });
-    await userEvent.keyboard('{Escape}');
+    const sheet = await screen.findByRole('dialog', { name: 'Filter and sort' });
+    await userEvent.click(within(sheet).getByRole('button', { name: 'Close' }));
     await waitFor(() => expect(button).toHaveFocus());
     await userEvent.click(button);
     await screen.findByRole('dialog', { name: 'Filter and sort' });

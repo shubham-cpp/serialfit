@@ -4,6 +4,7 @@
  * Every failure but an abort becomes an `ApiError`; an abort rejects with the platform's
  * AbortError, which TanStack Query treats as a cancelled request.
  */
+import * as z from 'zod/mini';
 
 export type ApiErrorCode =
   /** No response: offline, DNS, CORS, server down. */
@@ -20,8 +21,6 @@ export type ApiErrorDetails = Readonly<{
   fields?: Readonly<Record<string, string>> | null;
   /** A rejected fix (409): the position of the fix that failed. */
   fixIndex?: number | null;
-  /** The server's request id, to match a log line. */
-  requestId?: string | null;
 }>;
 
 export class ApiError extends Error {
@@ -31,7 +30,6 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode;
   readonly fields: Readonly<Record<string, string>> | null;
   readonly fixIndex: number | null;
-  readonly requestId: string | null;
 
   constructor(status: number, code: ApiErrorCode, message: string, details: ApiErrorDetails = {}) {
     super(message);
@@ -39,7 +37,6 @@ export class ApiError extends Error {
     this.code = code;
     this.fields = details.fields ?? null;
     this.fixIndex = details.fixIndex ?? null;
-    this.requestId = details.requestId ?? null;
   }
 }
 
@@ -47,38 +44,15 @@ export class ApiError extends Error {
 export const isRetryable = (error: unknown) =>
   !(error instanceof ApiError && error.status >= 400 && error.status < 500);
 
-const isRecord = (value: unknown): value is Record<string, unknown> =>
-  typeof value === 'object' && value !== null;
-
-const isStringRecord = (value: unknown): value is Record<string, string> =>
-  isRecord(value) && Object.values(value).every((v) => typeof v === 'string');
-
-/** The server's `{ error: { code, message, fields, fixIndex } }`, or null for anything else. */
-function errorBody(value: unknown) {
-  if (!isRecord(value) || !isRecord(value.error)) return null;
-  const { code, message, fields, fixIndex } = value.error;
-  if (typeof code !== 'string' || typeof message !== 'string') return null;
-  return {
-    code,
-    message,
-    fields: isStringRecord(fields) ? fields : null,
-    fixIndex: typeof fixIndex === 'number' ? fixIndex : null,
-  };
-}
-
-const repairListeners = new Set<() => void>();
-
-/**
- * Calls `listener` whenever the server answers `X-Sandbox: repaired`: the saved fixes in the
- * visitor's cookie no longer applied, so the server dropped some or all of them. The UI can tell
- * the visitor once. Returns the unsubscribe function.
- */
-export function onSandboxRepaired(listener: () => void): () => void {
-  repairListeners.add(listener);
-  return () => {
-    repairListeners.delete(listener);
-  };
-}
+/** The server's error body. A detail of the wrong type is dropped, and the message still shows. */
+const ErrorBody = z.object({
+  error: z.object({
+    code: z.string(),
+    message: z.string(),
+    fields: z.catch(z.nullable(z.record(z.string(), z.string())), null),
+    fixIndex: z.catch(z.nullable(z.number()), null),
+  }),
+});
 
 export type RequestOptions = Readonly<{
   method?: 'GET' | 'POST' | 'DELETE';
@@ -111,10 +85,6 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
     );
   }
 
-  if (response.headers.get('x-sandbox') === 'repaired') {
-    for (const listener of repairListeners) listener();
-  }
-  const requestId = response.headers.get('x-request-id');
   let json: unknown = null;
   try {
     json = JSON.parse(await response.text());
@@ -124,23 +94,18 @@ export async function apiFetch<T>(path: string, options: RequestOptions = {}): P
   }
 
   if (!response.ok) {
-    const parsed = errorBody(json);
-    if (parsed)
-      throw new ApiError(response.status, parsed.code, parsed.message, {
-        fields: parsed.fields,
-        fixIndex: parsed.fixIndex,
-        requestId,
-      });
-    throw new ApiError(
-      response.status,
-      `http-${String(response.status)}`,
-      'The server could not answer. Please try again.',
-      { requestId },
-    );
+    const { data } = ErrorBody.safeParse(json);
+    throw data
+      ? new ApiError(response.status, data.error.code, data.error.message, data.error)
+      : new ApiError(
+          response.status,
+          `http-${response.status}`,
+          'The server could not answer. Please try again.',
+        );
   }
-  if (!isRecord(json))
-    throw new ApiError(response.status, 'bad-response', 'The server sent an unexpected answer.', {
-      requestId,
-    });
+  if (typeof json !== 'object' || json === null) {
+    throw new ApiError(response.status, 'bad-response', 'The server sent an unexpected answer.');
+  }
+  // SAFETY: our own server, whose handlers are typed with the same views.
   return json as T;
 }

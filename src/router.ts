@@ -31,13 +31,12 @@ export function makeRouter(queryClient: QueryClient, history?: RouterHistory) {
     scrollRestoration: true,
     // Inside the root layout, so the navigation stays when a page fails.
     defaultErrorComponent: PageError,
-    ...(history ? { history } : {}),
+    ...(history && { history }),
   });
 }
 
-// Module augmentation needs an interface.
-/* eslint-disable @typescript-eslint/consistent-type-definitions */
 declare module '@tanstack/react-router' {
+  // oxlint-disable-next-line typescript/consistent-type-definitions -- merges with the router's own interface
   interface Register {
     router: ReturnType<typeof makeRouter>;
   }

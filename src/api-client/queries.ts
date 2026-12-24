@@ -5,7 +5,7 @@
  * when one ends.
  */
 import { hashKey, keepPreviousData, queryOptions, type QueryClient } from '@tanstack/react-query';
-import { STATUS_ORDER, type Fix, type IssueKind, type LookupRequest } from '@/core/client';
+import type { Fix, IssueKind, LookupRequest } from '@/core/client';
 import { apiFetch } from './client';
 import type {
   FitFilters,
@@ -21,31 +21,15 @@ import type {
   ResetResponse,
 } from './types';
 
-/**
- * One spelling per meaning, so equal requests share a cache entry: statuses in a fixed order,
- * empty values and the defaults (sort by position, ascending) as null, text trimmed.
- */
-export function canonicalFitFilters(filters: FitFilters): FitFilters {
-  const status = filters.status ? STATUS_ORDER.filter((s) => filters.status?.includes(s)) : [];
-  const text = (value: string | null) => (value?.trim() ? value.trim() : null);
-  return {
-    status: status.length > 0 ? status : null,
-    category: text(filters.category),
-    q: text(filters.q),
-    sort: filters.sort === 'position' ? null : filters.sort,
-    order: filters.order === 'asc' ? null : filters.order,
-  };
-}
-
 /** "bfb 31000", "BFB-31000" and "BFB31000" share a key (the route canonicalises the rest). */
 export const canonicalSerial = (serial: string) =>
-  serial.trim().toUpperCase().replace(/[\s-]/g, '');
+  serial.trim().toUpperCase().replaceAll(/[\s-]/g, '');
 
 export const queryKeys = {
   models: () => ['models'] as const,
   model: (id: string) => ['models', id] as const,
   fit: (model: string, serial: string, filters: FitFilters) =>
-    ['fit', model, canonicalSerial(serial), canonicalFitFilters(filters)] as const,
+    ['fit', model, canonicalSerial(serial), filters] as const,
   part: (id: string, model: string, serial: string, position: string | null) =>
     ['part', id, model, canonicalSerial(serial), position] as const,
   issues: () => ['issues'] as const,
@@ -56,11 +40,12 @@ export const queryKeys = {
 /** Everything that depends on the visitor's saved fixes: a merge changes even the models. */
 export const SANDBOX_KEYS = [['models'], ['fit'], ['part'], ['issues'], ['issue']] as const;
 
-/** `?a=1&b=2` from the non-null, non-empty values, or '' when there are none. */
-function search(params: Readonly<Record<string, string | null>>): string {
+/** `?a=1&b=2` from the values that are not empty, or '' when there are none. */
+function search(params: Readonly<Record<string, string | null | undefined>>): string {
   const query = new URLSearchParams();
-  for (const [key, value] of Object.entries(params))
-    if (value !== null && value !== '') query.set(key, value);
+  for (const [key, value] of Object.entries(params)) {
+    if (value) query.set(key, value);
+  }
   const text = query.toString();
   return text === '' ? '' : `?${text}`;
 }
@@ -78,22 +63,18 @@ export const modelQuery = (id: string) =>
       apiFetch<ModelResponse>(`/models/${encodeURIComponent(id)}`, { signal }),
   });
 
-export const fitQuery = (model: string, serial: string, filters: FitFilters) => {
-  const queryKey = queryKeys.fit(model, serial, filters);
-  const [, , key, f] = queryKey;
+export const fitQuery = (
+  model: string,
+  serial: string,
+  { status, category, q, sort, order }: FitFilters,
+) => {
+  const key = canonicalSerial(serial);
   return queryOptions({
-    queryKey,
+    // Only the filters: callers pass all of the URL's search params.
+    queryKey: queryKeys.fit(model, key, { status, category, q, sort, order }),
     queryFn: ({ signal }) =>
       apiFetch<FitResponse>(
-        `/fit${search({
-          model,
-          serial: key,
-          status: f.status ? f.status.join(',') : null,
-          category: f.category,
-          q: f.q,
-          sort: f.sort,
-          order: f.order,
-        })}`,
+        `/fit${search({ model, serial: key, status: status?.join(','), category, q, sort, order })}`,
         { signal },
       ),
     // Keep the last answers on screen while a filter change loads, but never show one machine's
@@ -151,13 +132,15 @@ export function refreshSandbox(queryClient: QueryClient, fixedIds: readonly stri
   // Dropped, not refetched: the fixes it was asked about may be saved by now.
   queryClient.removeQueries({ queryKey: ['preview'] });
   const fixed = new Set(fixedIds.map((id) => hashKey(queryKeys.issue(id))));
-  for (const queryKey of SANDBOX_KEYS)
+  for (const queryKey of SANDBOX_KEYS) {
     void queryClient.invalidateQueries({
       queryKey,
       predicate: ({ queryHash }) => !fixed.has(queryHash),
     });
-  for (const id of fixedIds)
+  }
+  for (const id of fixedIds) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.issue(id), refetchType: 'none' });
+  }
 }
 
 /** Saves fixes on top of the saved ones. A rejected fix is an ApiError with `fixIndex`. */

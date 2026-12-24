@@ -506,8 +506,9 @@ describe('a full list', () => {
     await waitFor(() => {
       expect(calls.some((c) => c.path === '/fixes/preview')).toBe(true);
     });
-    for (const call of calls.filter((c) => c.path === '/fixes/preview'))
+    for (const call of calls.filter((c) => c.path === '/fixes/preview')) {
       expect(fixesIn(call).length).toBeLessThanOrEqual(MAX_FIXES - 3);
+    }
   });
 
   it('counts a fix as saved before the queue is back', async () => {
@@ -732,9 +733,9 @@ describe('the open problem', () => {
 it('another kind starts at the top of the list', async () => {
   mockDesk();
   await renderApp('/desk');
-  const scroller = (await screen.findByRole('list', { name: /^Problems/ })).parentElement;
-  if (!scroller) throw new Error('No scroll area');
-  scroller.scrollTop = 200;
+  const list = () => screen.findByRole('list', { name: /^Problems/ });
+  const scroller = async () => (await list()).parentElement ?? document.body;
+  (await scroller()).scrollTop = 200;
   await user.click(button('Gaps 3'));
-  expect(scroller.scrollTop).toBe(0);
+  expect((await scroller()).scrollTop).toBe(0);
 });

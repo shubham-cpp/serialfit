@@ -9,8 +9,8 @@ export default defineConfig(({ mode }) => {
   const port = process.env.PORT ?? loadEnv(mode, process.cwd(), '').PORT ?? '3000';
   return {
     // The router plugin must run before the React plugin. Code splitting is explicit: only
-    // `*.lazy.tsx` routes (the desk, the part page) and `lazy()` imports (the filter sheet, the
-    // reset dialog) load on demand.
+    // the part page (`*.lazy.tsx`) and `lazy()` imports (the desk, the answers of the Fit check) load
+    // on demand.
     plugins: [tanstackRouter({ target: 'react' }), react(), tailwindcss()],
     // .size-limit.js reads which chunks each page loads from it. Vercel's build leaves it out.
     build: { manifest: true },

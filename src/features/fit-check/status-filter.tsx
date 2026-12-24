@@ -29,7 +29,7 @@ export function StatusFilter({ counts, selected, onToggle }: StatusFilterProps) 
               onToggle(status);
             }}
             className={cn(
-              'flex items-center gap-2 max-lg:min-h-11 surface px-3.5 py-2.5 text-left transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
+              'flex items-center gap-2 max-lg:min-h-11 surface px-3.5 py-2.5 text-left transition-colors hover:bg-accent',
               // Pressed is a thicker, darker edge and an underline, not only another colour.
               'aria-pressed:border-foreground aria-pressed:ring-1 aria-pressed:ring-foreground',
             )}

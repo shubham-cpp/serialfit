@@ -22,8 +22,9 @@ export function walkChain(
   for (;;) {
     const next = links.get(current);
     if (next === undefined) return { chain, brokenAt: null, cause: null };
-    if (!partExists(next))
+    if (!partExists(next)) {
       return { chain: [...chain, next], brokenAt: current, cause: 'missing-target' };
+    }
     if (seen.has(next)) {
       const cycle = chain.slice(chain.indexOf(next));
       const smallest = cycle.reduce((min, id) => (id < min ? id : min));

@@ -35,7 +35,7 @@ export function diffAnswers(before: readonly FitAnswer[], after: readonly FitAns
     }
   }
   return {
-    changed: changed.sort(([a], [b]) => (a < b ? -1 : 1)).map(([, change]) => change),
+    changed: changed.toSorted(([a], [b]) => (a < b ? -1 : 1)).map(([, change]) => change),
     appeared: after.filter((a) => !was.has(answerKey(a))).length,
     disappeared: before.filter((a) => !now.has(answerKey(a))).length,
   };

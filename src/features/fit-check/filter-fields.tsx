@@ -1,6 +1,6 @@
 import { useId } from 'react';
 import type { CategoryView } from '@/api-client/types';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { NativeSelect } from '@/components/ui/native-select';
 import type { FitSearch } from './search';
 
 /** A change of the URL's search params: the new values, or a function of the current ones. */
@@ -27,21 +27,21 @@ export function CategoryField({ categories, value, onChange }: CategoryFieldProp
       </label>
       <NativeSelect
         id={id}
-        className="w-full tabular-nums lg:w-60"
+        className="tabular-nums lg:w-60"
         value={value ?? ''}
         onChange={(event) => {
           onChange({ category: event.target.value || undefined });
         }}
       >
-        <NativeSelectOption value="">All categories ({total})</NativeSelectOption>
+        <option value="">All categories ({total})</option>
         {/* From a link or another machine. Without an option the select would show "All". */}
         {value !== undefined && !categories.some((category) => category.id === value) ? (
-          <NativeSelectOption value={value}>Not on this machine (0)</NativeSelectOption>
+          <option value={value}>Not on this machine (0)</option>
         ) : null}
         {categories.map((category) => (
-          <NativeSelectOption key={category.id} value={category.id}>
+          <option key={category.id} value={category.id}>
             {category.name} ({category.total})
-          </NativeSelectOption>
+          </option>
         ))}
       </NativeSelect>
     </div>
@@ -66,7 +66,6 @@ export function SortFields({ search, onChange }: { search: FitSearch; onChange: 
         </label>
         <NativeSelect
           id={`${id}-sort`}
-          className="w-full"
           value={search.sort ?? 'position'}
           onChange={(event) => {
             const sort = SORTS.find((s) => s.value === event.target.value)?.value;
@@ -74,9 +73,9 @@ export function SortFields({ search, onChange }: { search: FitSearch; onChange: 
           }}
         >
           {SORTS.map(({ value, label }) => (
-            <NativeSelectOption key={value} value={value}>
+            <option key={value} value={value}>
               {label}
-            </NativeSelectOption>
+            </option>
           ))}
         </NativeSelect>
       </div>
@@ -86,14 +85,13 @@ export function SortFields({ search, onChange }: { search: FitSearch; onChange: 
         </label>
         <NativeSelect
           id={`${id}-order`}
-          className="w-full"
           value={search.order ?? 'asc'}
           onChange={(event) => {
             onChange({ order: event.target.value === 'desc' ? 'desc' : undefined });
           }}
         >
-          <NativeSelectOption value="asc">A to Z</NativeSelectOption>
-          <NativeSelectOption value="desc">Z to A</NativeSelectOption>
+          <option value="asc">A to Z</option>
+          <option value="desc">Z to A</option>
         </NativeSelect>
       </div>
     </>

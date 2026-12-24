@@ -24,7 +24,7 @@ export function zonesOf(timeline: TimelineView): Zone[] {
     ...zones('overlap', timeline.overlaps),
     ...zones('no-part', timeline.noPart),
     ...zones('interchangeable', timeline.interchangeable),
-  ].sort((a, b) => a.from - b.from);
+  ].toSorted((a, b) => a.from - b.from);
 }
 
 /** The whole timeline as table lines, in serial order. The drawing shows nothing this leaves out. */
@@ -50,7 +50,7 @@ export function entriesOf(timeline: TimelineView): TimelineEntry[] {
         record: machine,
       })),
     ...zonesOf(timeline).map((zone) => ({ ...zone, key: `${zone.kind}-${zone.from}-${zone.to}` })),
-  ].sort((a, b) => a.from - b.from || a.to - b.to);
+  ].toSorted((a, b) => a.from - b.from || a.to - b.to);
 }
 
 /**
@@ -61,7 +61,7 @@ export function lanesOf(timeline: TimelineView) {
   return timeline.records.map((record) => {
     const lanes: PartRange[][] = [];
     const rows = timeline.rows.filter((row) => row.modelId === record.modelId);
-    for (const row of [...rows].sort((a, b) => a.from - b.from)) {
+    for (const row of rows.toSorted((a, b) => a.from - b.from)) {
       const lane = lanes.find((l) => (l.at(-1)?.to ?? -1) < row.from);
       if (lane) lane.push(row);
       else lanes.push([row]);
@@ -76,7 +76,7 @@ export function lanesOf(timeline: TimelineView) {
  */
 export function lettersOf(timeline: TimelineView): ReadonlyMap<string, string> {
   const ids = [
-    ...new Set([...timeline.rows].sort((a, b) => a.from - b.from).map((row) => row.partId)),
+    ...new Set(timeline.rows.toSorted((a, b) => a.from - b.from).map((row) => row.partId)),
   ];
   return new Map(ids.length > 1 ? ids.map((id, i) => [id, String.fromCharCode(65 + i)]) : []);
 }

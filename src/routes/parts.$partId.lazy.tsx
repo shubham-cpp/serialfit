@@ -30,7 +30,7 @@ function PartData({ partId, model, serial, position }: PartDataProps) {
 
 function NoMachine() {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <EmptyState
         Icon={ForkliftIcon}
         title="This page needs a machine and a serial"
@@ -46,7 +46,7 @@ function NoMachine() {
 function PartError({ error }: { error: unknown }) {
   const router = useRouter();
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-6">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <ErrorState
         title="No answer for this part"
         titleAs="h1"

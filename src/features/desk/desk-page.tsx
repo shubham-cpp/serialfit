@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils';
  * The frame of the desk page. It is in the main bundle, so its text shows while the desk itself
  * still loads. Wider than the other pages: the desk is a multi-pane work area.
  */
-export function DeskPage({ children }: { children?: ReactNode }) {
+export function DeskPage({ children }: { children: ReactNode }) {
   return (
     <section
       className={cn('mx-auto flex w-full flex-1 flex-col gap-4 px-4 py-4 sm:px-6', deskWidthClass)}
@@ -24,19 +24,17 @@ export function DeskPage({ children }: { children?: ReactNode }) {
 }
 
 /**
- * The desk page while its code loads. As high as the desk will be, so the footer does not jump. It
+ * In place of the desk while its code loads. As high as the desk will be, so the footer does not jump. It
  * says that it loads in words too: grey blocks alone can look like an empty page.
  */
 export function DeskLoading() {
   return (
-    <DeskPage>
-      <div className="min-h-dvh space-y-3 surface p-4 sm:p-5 lg:min-h-[calc(100dvh-9.875rem)]">
-        <p role="status" className="text-sm text-muted-foreground">
-          {LOADING_DESK}
-        </p>
-        <QueueSkeleton />
-      </div>
-    </DeskPage>
+    <div className="min-h-dvh space-y-3 surface p-4 sm:p-5 lg:min-h-[calc(100dvh-9.875rem)]">
+      <p role="status" className="text-sm text-muted-foreground">
+        {LOADING_DESK}
+      </p>
+      <QueueSkeleton />
+    </div>
   );
 }
 

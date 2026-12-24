@@ -1,7 +1,7 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 import type { ReactNode } from 'react';
 import { Input } from './input';
-import { NativeSelect, NativeSelectOption } from './native-select';
+import { NativeSelect } from './native-select';
 import { Textarea } from './textarea';
 
 /** Form fields, always with a label. An error is text that the field points to, not only a colour. */
@@ -48,9 +48,9 @@ export const Disabled: Story = {
 export const Select: Story = {
   render: () => (
     <Labelled label="Sort by">
-      <NativeSelect id="field" className="w-full">
-        <NativeSelectOption>Position</NativeSelectOption>
-        <NativeSelectOption>Part number</NativeSelectOption>
+      <NativeSelect id="field">
+        <option>Position</option>
+        <option>Part number</option>
       </NativeSelect>
     </Labelled>
   ),

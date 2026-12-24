@@ -1,9 +1,9 @@
 import { ArrowRightIcon, CornerUpLeftIcon, ScissorsIcon } from 'lucide-react';
-import type { EvidenceView, PartRef } from '@/api-client/types';
+import type { PartRef } from '@/api-client/types';
 import { PartRefLink, type MachineRef } from './part-ref-link';
 
 type ReplacementChainProps = {
-  chain: EvidenceView['chain'];
+  chain: readonly PartRef[];
   /** Where the last link leads back to, when the records go round in a loop. */
   loopTo: PartRef | null;
   /** The part this page is about, if any, and its position. */

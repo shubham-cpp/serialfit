@@ -1,9 +1,9 @@
-import { Link } from '@tanstack/react-router';
 import { CheckIcon } from 'lucide-react';
 import type { KeyboardEvent } from 'react';
 import type { IssueView } from '@/api-client/types';
 import { count } from '@/lib/format';
 import { cn } from '@/lib/utils';
+import { IssueLink } from './issue-link';
 import { KIND } from './kinds';
 
 type IssueCardProps = {
@@ -25,9 +25,10 @@ export function IssueCard({ issue, open, staged, selected, onToggle, onKeyDown }
     <div
       className={cn(
         // Forced colours would draw a transparent edge, so every row would look open.
-        'relative flex items-start border-b border-l-3 border-l-transparent transition-[background-color] hover:bg-accent forced-colors:border-l-[Canvas]',
-        open &&
-          'border-l-brand bg-brand-soft hover:bg-brand-soft forced-colors:border-l-[Highlight]',
+        'relative flex items-start border-b border-l-3 transition-[background-color]',
+        open
+          ? 'border-l-brand bg-brand-soft forced-colors:border-l-[Highlight]'
+          : 'border-l-transparent hover:bg-accent forced-colors:border-l-[Canvas]',
       )}
     >
       {/* The label is the touch target, and lies above the link that covers the card. */}
@@ -40,15 +41,11 @@ export function IssueCard({ issue, open, staged, selected, onToggle, onKeyDown }
           checked={selected}
           onChange={onToggle}
           onKeyDown={onKeyDown}
-          className="mt-0.5 size-4 accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+          className="mt-0.5 size-4 accent-brand"
         />
       </label>
-      <Link
-        to="/desk"
-        search={(current: object) => ({ ...current, issue: issue.id })}
-        resetScroll={false}
-        // The queue already has what the pane needs first, and each preload is a request.
-        preload={false}
+      <IssueLink
+        issueId={issue.id}
         onKeyDown={onKeyDown}
         data-issue={issue.id}
         className="min-w-0 flex-1 py-2.5 pr-3 text-sm outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-ring"
@@ -70,7 +67,7 @@ export function IssueCard({ issue, open, staged, selected, onToggle, onKeyDown }
             {issue.impact} Unknown
           </span>
         </span>
-      </Link>
+      </IssueLink>
     </div>
   );
 }

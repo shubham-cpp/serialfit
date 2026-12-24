@@ -76,7 +76,7 @@ export function ResultsTable({
                           order: active && !descending ? 'desc' : undefined,
                         });
                       }}
-                      className="inline-flex h-11 lg:h-7 items-center gap-1 rounded-md px-2 transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
+                      className="inline-flex h-11 lg:h-7 items-center gap-1 rounded-md px-2 transition-colors hover:text-foreground"
                     >
                       {column}
                       <SortIcon

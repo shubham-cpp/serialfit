@@ -1,14 +1,9 @@
 import { int, pick, shuffle, type Rng } from '../random.ts';
 import type { Family, Part } from '../types.ts';
 import { CATEGORIES, FAMILY_LABELS, TAGS, type ComponentTemplate } from './catalog.ts';
-import { DRAWINGS, GENERIC_NOTES, KINDS, type SpecKind } from './kinds.ts';
+import { DRAWINGS, GENERIC_NOTES, KINDS, type Kind, type SpecKind } from './kinds.ts';
 
-type KindMaker = (
-  rng: Rng,
-  family: Family,
-) => { label: string; specs: Record<string, string>; price?: [number, number] };
-const kinds: Record<SpecKind, { make: KindMaker; price: [number, number]; notes: string[] }> =
-  KINDS;
+const kinds: Record<SpecKind, Kind> = KINDS;
 
 const codeOf = new Map(CATEGORIES.map((c) => [c.id, c.code]));
 const pad = (n: number) => String(n).padStart(5, '0');
@@ -19,8 +14,9 @@ const pad = (n: number) => String(n).padStart(5, '0');
  */
 export function partMaker(rng: Rng, parts: Part[]) {
   const perCategory = new Map<string, number>();
-  for (const part of parts)
+  for (const part of parts) {
     perCategory.set(part.categoryId, (perCategory.get(part.categoryId) ?? 0) + 1);
+  }
   const nextIds = (categoryId: string) => {
     const number = (perCategory.get(categoryId) ?? 0) + 1;
     perCategory.set(categoryId, number);
@@ -50,7 +46,7 @@ export function partMaker(rng: Rng, parts: Part[]) {
       specs: spec.specs,
       tags: shuffle(rng, TAGS)
         .slice(0, int(rng, 0, 2))
-        .sort(),
+        .toSorted(),
       drawing: DRAWINGS[kindName] ?? null,
       replaces: null,
     };

@@ -271,7 +271,7 @@ describe('read endpoints', () => {
     const sorted = (await request(app).get(`${DEMO_FIT}&sort=part&order=desc`).expect(200))
       .body as FitResponse;
     const numbers = sorted.items.map((i) => i.partNumber ?? '');
-    expect(numbers).toEqual([...numbers].sort().reverse());
+    expect(numbers).toEqual([...numbers].toSorted().toReversed());
 
     const byStatusSort = (await request(app).get(`${DEMO_FIT}&sort=status`).expect(200))
       .body as FitResponse;
@@ -280,7 +280,7 @@ describe('read endpoints', () => {
     const plain = (await request(app).get(DEMO_FIT).expect(200)).body as FitResponse;
     const reversed = (await request(app).get(`${DEMO_FIT}&order=desc`).expect(200))
       .body as FitResponse;
-    expect(reversed.items.map((i) => i.key)).toEqual(plain.items.map((i) => i.key).reverse());
+    expect(reversed.items.map((i) => i.key)).toEqual(plain.items.map((i) => i.key).toReversed());
   });
 
   test.each([
@@ -439,8 +439,9 @@ describe('read endpoints', () => {
       position: 'Brake pad (front left)',
       serials: 'BFB-30000 to BFB-31999',
     });
-    if (issue.kind === 'gap')
+    if (issue.kind === 'gap') {
       expect(issue.extend.map((e) => e.rowId)).toEqual(['r00280', 'r00281']);
+    }
     await request(app).get('/api/issues/gap.nowhere').expect(404);
   });
 
@@ -886,6 +887,9 @@ describe('saved fixes show in answers and timelines', () => {
       const items = fit.items.filter((i) => i.partId === null);
       positionLevel += items.length;
       expect(items.every((i) => i.key.endsWith('|') && i.categoryId !== null)).toBe(true);
+      // A place with no part is not an answer, in the category filter either.
+      const inCategories = fit.categories.reduce((sum, category) => sum + category.total, 0);
+      expect(inCategories).toBe(fit.total - fit.openPositions);
     }
     expect(positionLevel).toBeGreaterThan(0);
   });

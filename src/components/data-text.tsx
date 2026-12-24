@@ -20,6 +20,7 @@ export function DataText({ children, link = null }: DataTextProps) {
     index % 2 === 0 ? (
       piece
     ) : (
+      // oxlint-disable-next-line react/no-array-index-key -- the pieces of a text have no other identity
       <span key={index} className="whitespace-nowrap tabular-nums">
         {link?.partNumber === piece ? link.element : piece}
       </span>

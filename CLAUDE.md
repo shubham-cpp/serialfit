@@ -24,7 +24,11 @@ SerialFit answers "does this part fit my machine?" by serial number, and has a d
 - Run every tool in the Nix shell: direnv, or `nix develop -c <command>`. No global installs.
 - Before you finish: `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, `pnpm size`, `pnpm e2e`, `pnpm build-storybook`, `pnpm test-storybook`, then after staging `gitleaks git --pre-commit --staged --redact --no-banner`.
 - `docs/deploy.md` has the steps and checks for Vercel. After a visible change to the demo screens, run `pnpm build && pnpm screenshots`.
-- Add shadcn components with `pnpm dlx shadcn@4.24.1 add <name>` (not a dependency). If it re-adds `@import "shadcn/tailwind.css"` or the `shadcn` package, undo that: the file is vendored in `src/styles/shadcn-tailwind.css`.
+- Lint and format: `oxlint` (`oxlint.config.ts`: the Cloudflare preset, the `ai-deslop` rules, type-aware) and `oxfmt` (`pnpm format`). Fix a finding instead of silencing it. If a rule is wrong for one line, use `oxlint-disable-next-line <rule> -- <reason>`; if it is wrong for the project, turn it off in the config with a reason. A type assertion outside tests and scripts needs a `// SAFETY:` comment that says why it holds. After `oxlint --fix`, read the diff: it can turn an `interface` that must merge into a `type`.
+- React Compiler is off, and its lint rules are on. `docs/performance.md` has the measurement and how to turn it on.
+- `src/components/ui` is shadcn/ui on Base UI (`base-nova` in `components.json`), cut down to the parts we use, with `cva` for variants. No Radix. Two measured exceptions (`docs/performance.md`): `cn` only joins class names, so mark a class that overrides the component's own with `!`; and `Button` is a plain `<button>`. After `shadcn add`, bring the new file in line with both.
+- Anything that imports `@base-ui/react` loads with `lazy()` inside `LazyDialog`, never in the first load.
+- What a page shows while its chunk loads (its heading above all) stays in the main bundle and must not mount again when the chunk arrives: that costs LCP.
 - `@playwright/test` must have the version of `playwright-driver` in `flake.lock`.
 - Commits: Conventional Commits, author `Shubham Pawar <31388020+shubham-cpp@users.noreply.github.com>`, no Co-Authored-By line. `.claude/` and `.reviews/` are never committed.
 - Never commit secrets. Never push or deploy without the owner's explicit approval.

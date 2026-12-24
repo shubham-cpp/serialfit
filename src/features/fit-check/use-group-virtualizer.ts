@@ -28,7 +28,7 @@ export function useGroupVirtualizer<T extends HTMLElement>(
   const [scrollMargin, setScrollMargin] = useState(0);
   // After every render: anything above the list (a field error, a wrapped filter) can move it.
   // The list's own position does not depend on the value set here, so this settles at once.
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+  // oxlint-disable-next-line react/exhaustive-deps -- runs after every render on purpose
   useLayoutEffect(() => {
     const top = startRef.current?.getBoundingClientRect().top ?? 0;
     setScrollMargin(Math.round(top + window.scrollY));
@@ -39,6 +39,7 @@ export function useGroupVirtualizer<T extends HTMLElement>(
     // At another width the text wraps in other places.
     return last?.width === window.innerWidth ? last.heights : [];
   });
+  // oxlint-disable-next-line react/incompatible-library -- the compiler is off, and it would skip this hook
   const virtualizer = useWindowVirtualizer({
     count: groups.length,
     estimateSize: (index) => {

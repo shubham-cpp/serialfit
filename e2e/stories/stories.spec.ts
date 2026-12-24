@@ -33,7 +33,8 @@ const index = JSON.parse(readFileSync(join(ROOT, 'index.json'), 'utf8')) as {
 for (const { id, type, title, name } of Object.values(index.entries)) {
   if (type !== 'story') continue;
   for (const colorScheme of ['light', 'dark'] as const)
-    // The a11y addon runs axe after the story and its interactions, and Storybook reports both.
+  // The a11y addon runs axe after the story and its interactions, and Storybook reports both.
+  {
     test(`${title}: ${name} (${colorScheme})`, async ({ page }) => {
       await page.emulateMedia({ colorScheme });
       await page.route('**/*', (route) =>
@@ -49,11 +50,12 @@ for (const { id, type, title, name } of Object.values(index.entries)) {
           set: (value: typeof channel) => {
             channel = value;
             target.failures = [];
-            for (const event of events)
+            for (const event of events) {
               channel.on(event, (data) => {
                 const { message } = (Array.isArray(data) ? data[0] : data) as { message?: string };
                 target.failures?.push(`${event}: ${message ?? JSON.stringify(data)}`);
               });
+            }
             channel.on('storyFinished', (data) => {
               target.finished = data as Finished;
             });
@@ -80,4 +82,5 @@ for (const { id, type, title, name } of Object.values(index.entries)) {
         violations: [],
       });
     });
+  }
 }

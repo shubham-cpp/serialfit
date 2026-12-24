@@ -4,6 +4,7 @@ import { parseFitSearch, parsePartSearch, toggleStatus } from './search';
 
 const clean = (raw: Record<string, unknown>) =>
   // Drops the undefined keys, as the router does when it writes the URL.
+  // oxlint-disable-next-line unicorn/prefer-structured-clone -- that keeps undefined keys
   JSON.parse(JSON.stringify(parseFitSearch(raw))) as unknown;
 
 describe('Fit check search params', () => {

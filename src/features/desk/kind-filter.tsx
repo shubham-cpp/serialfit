@@ -27,6 +27,7 @@ export function KindFilter({ queue, kind, onChange, hiddenOnPhone }: KindFilterP
     const row = rowRef.current;
     const pressed = row?.querySelector('[aria-pressed="true"]');
     if (row && pressed) showWhole(row, pressed);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- both change what is pressed or in view
   }, [kind, hiddenOnPhone]);
 
   const options = [
@@ -59,7 +60,7 @@ export function KindFilter({ queue, kind, onChange, hiddenOnPhone }: KindFilterP
             if (rowRef.current) showWhole(rowRef.current, event.currentTarget);
           }}
           className={cn(
-            'shrink-0 rounded-full border bg-card px-2.5 py-1 transition-colors text-xs font-medium hover:bg-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:min-h-11 max-lg:px-3',
+            'shrink-0 rounded-full border bg-card px-2.5 py-1 transition-colors text-xs font-medium hover:bg-accent max-lg:min-h-11 max-lg:px-3',
             // Pressed is a darker edge and an underline, not only another colour.
             'aria-pressed:border-foreground aria-pressed:underline aria-pressed:decoration-2 aria-pressed:underline-offset-4',
           )}

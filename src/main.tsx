@@ -16,6 +16,7 @@ const router = makeRouter(queryClient);
 const Devtools = import.meta.env.DEV ? lazy(() => import('@/devtools')) : null;
 
 // Unset, as in most builds, the Sentry chunk is never asked for.
+// SAFETY: Vite makes every VITE_ variable a string.
 const dsn = import.meta.env.VITE_SENTRY_DSN as string | undefined;
 const report = dsn ? startMonitoring(dsn) : null;
 
@@ -32,6 +33,7 @@ createRoot(
   report
     ? {
         onCaughtError: (error, info) => {
+          // oxlint-disable-next-line no-console -- as React's own handler does
           console.error(error);
           void report(error, info);
         },

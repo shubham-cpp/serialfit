@@ -1,7 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { DataText } from '@/components/data-text';
 import { StatusBadge } from '@/components/status-badge';
-import { Button } from '@/components/ui/button';
+import { buttonVariants } from '@/components/ui/button';
 import { DEMO, STATUS_ORDER, type FitStatus } from '@/core/client';
 import { cn } from '@/lib/utils';
 
@@ -15,18 +15,19 @@ const MEANING: Readonly<Record<FitStatus, string>> = {
 /** One click to a machine whose records have gaps. */
 export function ExampleLink() {
   return (
-    <Button
-      asChild
-      variant="outline"
-      size="lg"
-      className="h-auto min-h-11 py-2 whitespace-normal lg:min-h-10"
+    <Link
+      to="/"
+      search={{ model: DEMO.modelId, serial: DEMO.serial }}
+      resetScroll={false}
+      className={cn(
+        buttonVariants({ variant: 'outline', size: 'lg' }),
+        'h-auto! min-h-11 py-2 whitespace-normal! lg:min-h-10',
+      )}
     >
-      <Link to="/" search={{ model: DEMO.modelId, serial: DEMO.serial }} resetScroll={false}>
-        <span>
-          <DataText>Try an example: Brannvik Varde 25, BFB-31000</DataText>
-        </span>
-      </Link>
-    </Button>
+      <span>
+        <DataText>Try an example: Brannvik Varde 25, BFB-31000</DataText>
+      </span>
+    </Link>
   );
 }
 
@@ -57,8 +58,8 @@ function Sample({ status, serial, part, why, at, className }: SampleProps) {
         <div className="relative flex h-4 gap-0.5">
           <span
             className={cn(
-              'w-1/4 rounded-sm border border-input',
-              status === 'fits' && 'border-brand bg-brand-soft',
+              'w-1/4 rounded-sm border',
+              status === 'fits' ? 'border-brand bg-brand-soft' : 'border-input',
             )}
           />
           <span className="w-1/4 rounded-sm border border-input" />

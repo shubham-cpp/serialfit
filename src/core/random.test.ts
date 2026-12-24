@@ -11,7 +11,7 @@ test('the same seed gives the same sequence, in [0, 1)', () => {
 test('int stays inside its inclusive bounds and reaches both ends', () => {
   const rng = mulberry32(1);
   const seen = new Set(Array.from({ length: 500 }, () => int(rng, 3, 6)));
-  expect([...seen].sort()).toEqual([3, 4, 5, 6]);
+  expect([...seen].toSorted()).toEqual([3, 4, 5, 6]);
 });
 
 test('pick and shuffle', () => {
@@ -20,6 +20,6 @@ test('pick and shuffle', () => {
   expect(['a', 'b', 'c']).toContain(pick(rng, ['a', 'b', 'c']));
   const items = [1, 2, 3, 4, 5, 6, 7, 8];
   const shuffled = shuffle(rng, items);
-  expect([...shuffled].sort()).toEqual(items);
+  expect([...shuffled].toSorted()).toEqual(items);
   expect(items).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
 });

@@ -12,7 +12,7 @@ Checked on 2026-12-22, in headless Chromium 159, on the production build (`pnpm 
 | axe on every Storybook story, after its interactions, light and dark | `pnpm test-storybook`                 | Yes   |
 | axe on components and pages in jsdom                                 | `jest-axe` in the Jest tests          | Yes   |
 | Keyboard, focus, reflow, text spacing, forced colours                | `e2e/*.spec.ts`                       | Yes   |
-| Lint rules for JSX                                                   | `eslint-plugin-jsx-a11y`              | Yes   |
+| Lint rules for JSX                                                   | Oxlint, `jsx-a11y` rules              | Yes   |
 | Tab walk of 13 page states at 1280 and 390 px                        | A script, run once                    | No    |
 | Reading the accessibility tree of the main pages                     | By hand                               | No    |
 
@@ -74,6 +74,6 @@ All are fixed, and each has a test.
 
 - **No screen reader was used.** Names, roles and live regions were checked in the accessibility tree, which does not show how NVDA, JAWS, VoiceOver or TalkBack read them.
 - **One browser.** Everything ran in Chromium. Firefox and Safari were not checked.
-- **Long lists are virtual.** Only the rows near the screen are in the page. Positions and totals are given (`aria-rowindex`, `aria-setsize`), but a screen reader's list of links, and Find in page, see only the rows that are drawn. The search box and the filters cover the whole list.
+- **The results list is virtual.** Only the rows near the screen are in the page. Positions and totals are given (`aria-rowindex`, `aria-setsize`), but a screen reader's list of links, and Find in page, see only the rows that are drawn. The search box and the filters cover the whole list.
 - **Text enlarged on its own.** When only the text is at 200%, on a 1280 px window, the panes of the desk overlap and the page scrolls sideways. Browser zoom at 200% and 400% is fine.
 - **No people with disabilities have tested it.**

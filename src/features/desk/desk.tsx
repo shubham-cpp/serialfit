@@ -12,30 +12,19 @@ import {
 } from '@/api-client/queries';
 import type { IssueView } from '@/api-client/types';
 import { EmptyState } from '@/components/empty-state';
-import { ErrorState } from '@/components/error-state';
-import { Button } from '@/components/ui/button';
-import { MAX_FIXES, type Fix, type IssueKind } from '@/core/client';
+import { buttonVariants } from '@/components/ui/button';
+import type { Fix, IssueKind } from '@/core/client';
 import { onSessionCleared } from '@/lib/desk-storage';
 import { count } from '@/lib/format';
 import { linkClass } from '@/lib/styles';
 import { cn } from '@/lib/utils';
-import { BulkBar } from './bulk-bar';
 import { decisionText } from './choices';
-import { LOADING_DESK, QueueSkeleton } from './desk-page';
-import { IssueList, type IssueListHandle } from './issue-list';
+import { LOADING_DESK } from './desk-page';
+import { IssueLink } from './issue-link';
+import type { IssueListHandle } from './issue-list';
 import { IssuePane } from './issue-pane';
-import { KindFilter } from './kind-filter';
-import {
-  hasRoomFor,
-  limitText,
-  redo,
-  sameFixes,
-  select,
-  stage,
-  undo,
-  unselect,
-  unstage,
-} from './session';
+import { QueuePanel } from './queue-panel';
+import { hasRoomFor, limitText, redo, sameFixes, stage, undo, unstage } from './session';
 import { StagedTray, type Problem } from './staged-tray';
 import { useDeskDispatch, useDeskSelector } from './store';
 import { usePreview } from './use-preview';
@@ -76,7 +65,6 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
   const staged = useDeskSelector((session) => session.staged);
   const past = useDeskSelector((session) => session.past);
   const future = useDeskSelector((session) => session.future);
-  const selected = useDeskSelector((session) => session.selected);
   const save = useSaveFixes();
   const writing = useIsMutating({ mutationKey: SANDBOX_WRITE.mutationKey }) > 0;
   const {
@@ -112,10 +100,6 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
   // While a save runs, its issues are already out of the queue; the tray still names them.
   const known = save.isPending ? (save.context?.before?.issues ?? all) : all;
   const issueOf = (id: string) => known.find((issue) => issue.id === id) ?? null;
-  // Only what is on the list counts as selected, so a bulk fix never touches a row out of sight.
-  const ticked = shown.filter((issue) => selected.includes(issue.id));
-
-  const tickedIds = new Set(ticked.map((issue) => issue.id));
   const stagedIds = new Set(staged.map((fix) => fix.issueId));
 
   const problem =
@@ -163,15 +147,17 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
         setFixed((before) => [...before, ...fixedBy(sent, result)]);
         // Save has nothing left to do: move to the result, unless the steward has moved on.
         const focused = document.activeElement;
-        if (focused === document.body || focused?.closest('[aria-labelledby="staged-title"]'))
+        if (focused === document.body || focused?.closest('[aria-labelledby="staged-title"]')) {
           trayTitleRef.current?.focus();
+        }
       },
     });
   }
 
   const onShortcut = useEffectEvent((event: KeyboardEvent) => {
-    if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.altKey)
+    if (event.key.toLowerCase() !== 'z' || !(event.ctrlKey || event.metaKey) || event.altKey) {
       return;
+    }
     if (event.target instanceof Element && event.target.closest(KEEPS_ITS_KEYS)) return;
     event.preventDefault();
     step(event.shiftKey ? 'redo' : 'undo');
@@ -199,8 +185,9 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
   const [firstStaged] = useState(staged);
   useEffect(() => {
     // Not in a tab that only follows another one.
-    if (staged !== firstStaged && document.hasFocus() && document.activeElement === document.body)
+    if (staged !== firstStaged && document.hasFocus() && document.activeElement === document.body) {
       trayTitleRef.current?.focus({ preventScroll: true });
+    }
   }, [staged, firstStaged]);
 
   // Opening an issue here moves the focus to it, and closing it (phones, Back) to its row. The
@@ -212,8 +199,9 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
   useEffect(() => {
     const closed = lastIssue.current;
     lastIssue.current = issueId;
-    if (issueId === null && closed !== null && !listRef.current?.focusIssue(closed))
+    if (issueId === null && closed !== null && !listRef.current?.focusIssue(closed)) {
       queueTitleRef.current?.focus();
+    }
   }, [issueId]);
 
   // The next row down that still needs a decision, then on from the top.
@@ -222,16 +210,9 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
     (issue) => !stagedIds.has(issue.id),
   );
   const nextLink = next ? (
-    <Button asChild size="lg" variant="outline">
-      <Link
-        to="/desk"
-        search={(current: object) => ({ ...current, issue: next.id })}
-        resetScroll={false}
-        preload={false}
-      >
-        Open the next problem
-      </Link>
-    </Button>
+    <IssueLink issueId={next.id} className={buttonVariants({ variant: 'outline', size: 'lg' })}>
+      Open the next problem
+    </IssueLink>
   ) : null;
 
   return (
@@ -244,119 +225,17 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
               ? 'The queue did not load.'
               : LOADING_DESK)}
       </p>
-      <section
-        aria-labelledby="queue-title"
-        className={cn(
-          'flex h-[70dvh] min-h-80 flex-col overflow-clip surface lg:sticky lg:top-4 lg:row-span-2 lg:h-[calc(100dvh-9.875rem)] xl:row-span-1',
-          // A phone shows the queue or a problem, not both.
-          issueId !== null && 'max-lg:hidden',
-        )}
-      >
-        <div className="space-y-2.5 border-b p-3">
-          <h2
-            ref={queueTitleRef}
-            id="queue-title"
-            tabIndex={-1}
-            className="text-heading outline-none"
-          >
-            Problems
-          </h2>
-          {queue ? (
-            <KindFilter
-              queue={queue}
-              kind={kind}
-              onChange={onKind}
-              hiddenOnPhone={issueId !== null}
-            />
-          ) : null}
-          {shown.length > 0 ? (
-            <div className="flex items-center justify-between gap-3 text-xs empty:hidden">
-              {/* Only problems of one kind can be fixed together. */}
-              {kind === null ? null : (
-                <label className="flex cursor-pointer items-center gap-2 max-lg:min-h-11">
-                  <input
-                    type="checkbox"
-                    checked={ticked.length === shown.length}
-                    ref={(box) => {
-                      if (box)
-                        box.indeterminate = ticked.length > 0 && ticked.length < shown.length;
-                    }}
-                    onChange={() => {
-                      dispatch(
-                        select(
-                          ticked.length === shown.length ? [] : shown.map((issue) => issue.id),
-                        ),
-                      );
-                    }}
-                    className="size-4 accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
-                  />
-                  Select all
-                </label>
-              )}
-              <p className="text-muted-foreground max-lg:hidden">
-                On a row: <Key>J</Key> <Key>K</Key> move, <Key>X</Key> selects
-              </p>
-            </div>
-          ) : null}
-        </div>
-        {ticked.length > 0 ? (
-          <BulkBar
-            // Another kind of problem is another question.
-            key={kind}
-            selected={ticked}
-            // Changing a fix that is staged takes no room.
-            room={
-              MAX_FIXES - savedTotal - staged.filter((fix) => !tickedIds.has(fix.issueId)).length
-            }
-            onStage={stageFixes}
-            onStaged={(ids, all) => {
-              dispatch(unselect(ids));
-              if (all) queueTitleRef.current?.focus();
-            }}
-            onClear={() => {
-              dispatch(select([]));
-              // The bar goes away with the button that was pressed.
-              queueTitleRef.current?.focus();
-            }}
-          />
-        ) : null}
-        {shown.length > 0 ? (
-          <IssueList
-            ref={listRef}
-            issues={shown}
-            kind={kind}
-            openId={issueId}
-            stagedIds={stagedIds}
-            selectedIds={tickedIds}
-            onToggle={(id) => {
-              // Made from the queue, so ids that are no longer in it drop out.
-              const ids = all.map((issue) => issue.id);
-              dispatch(select(ids.filter((each) => selected.includes(each) !== (each === id))));
-            }}
-          />
-        ) : (
-          <div className="p-2.5">
-            {queue ? (
-              <p className="text-sm">
-                {queue.total === 0
-                  ? 'Every problem is fixed.'
-                  : 'No problems of this kind are left.'}
-              </p>
-            ) : queueError ? (
-              <ErrorState
-                title="The queue did not load"
-                error={queueError}
-                onRetry={() => void refetch()}
-              />
-            ) : (
-              <>
-                <p className="mb-2 text-sm text-muted-foreground">Loading the problems.</p>
-                <QueueSkeleton />
-              </>
-            )}
-          </div>
-        )}
-      </section>
+      <QueuePanel
+        queue={queue ?? null}
+        error={queueError}
+        onRetry={() => void refetch()}
+        kind={kind}
+        onKind={onKind}
+        issueId={issueId}
+        onStage={stageFixes}
+        listRef={listRef}
+        titleRef={queueTitleRef}
+      />
 
       <div className={cn('min-w-0 space-y-3', issueId === null && 'max-lg:hidden')}>
         {issueId === null && queue?.total === 0 ? (
@@ -377,18 +256,13 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
           </EmptyState>
         ) : (
           <>
-            <Button asChild variant="outline" className="lg:hidden">
-              <Link
-                to="/desk"
-                search={(current: object) => ({ ...current, issue: undefined })}
-                // Else the router calls it the current page: the desk is open, with more in its URL.
-                activeOptions={{ exact: true }}
-                resetScroll={false}
-              >
-                <ArrowLeftIcon aria-hidden="true" />
-                All problems
-              </Link>
-            </Button>
+            <IssueLink
+              issueId={null}
+              className={cn(buttonVariants({ variant: 'outline' }), 'lg:hidden')}
+            >
+              <ArrowLeftIcon aria-hidden="true" />
+              All problems
+            </IssueLink>
             {knownFixed && !inQueue ? (
               <EmptyState Icon={CircleCheckIcon} title="This problem is fixed" action={nextLink}>
                 <p>Its answers follow the new records now. Reset the demo data to bring it back.</p>
@@ -458,13 +332,5 @@ export function Desk({ kind, issueId, onKind }: DeskProps) {
         />
       </div>
     </div>
-  );
-}
-
-function Key({ children }: { children: string }) {
-  return (
-    <kbd className="rounded-sm border bg-muted px-1 font-sans font-medium text-foreground">
-      {children}
-    </kbd>
   );
 }

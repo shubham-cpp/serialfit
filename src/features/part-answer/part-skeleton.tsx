@@ -9,8 +9,8 @@ export function PartSkeleton() {
       </p>
       <div aria-hidden="true" className="space-y-5">
         <div className="space-y-2">
-          <Skeleton className="h-6 max-w-64 bg-border" />
-          <Skeleton className="h-7 max-w-md bg-border" />
+          <Skeleton className="h-6 max-w-64 bg-border!" />
+          <Skeleton className="h-7 max-w-md bg-border!" />
         </div>
         <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="space-y-5">

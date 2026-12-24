@@ -118,7 +118,7 @@ test('parts look plausible', () => {
 test('every drawing a part names exists, and only the kinds it shows have one', () => {
   const drawings = new Set(dataset.parts.flatMap((p) => (p.drawing === null ? [] : [p.drawing])));
   const files = readdirSync('public/drawings').map((name) => name.replace('.svg', ''));
-  expect([...drawings].sort()).toEqual(files.sort());
+  expect([...drawings].toSorted()).toEqual(files.toSorted());
   const drawingOf = (component: string) =>
     dataset.parts.find((p) => p.component === component)?.drawing;
   expect(drawingOf('Brake pad')).toBe('brake-pad');
@@ -171,8 +171,9 @@ test('most positions never change part in production', () => {
 
 test('common parts fit many machines, some across families', () => {
   const machines = new Map<string, Set<string>>();
-  for (const r of dataset.fitment)
+  for (const r of dataset.fitment) {
     machines.set(r.partId, (machines.get(r.partId) ?? new Set()).add(r.modelId));
+  }
   const families = (id: string) =>
     new Set([...(machines.get(id) ?? [])].map((m) => familyOf.get(m))).size;
   const crossFamily = [...machines.keys()].filter((id) => families(id) > 1);
@@ -254,24 +255,22 @@ test.each([DEFAULT_SEED, 1, 2, 42])(
     const generated = generateDataset(seed);
     const found = analyse(generated.dataset)
       .issues.map((i) => `${i.id} ${i.kind}`)
-      .sort();
-    const planted = generated.plantedIssues.map((i) => `${i.id} ${i.kind}`).sort();
+      .toSorted();
+    const planted = generated.plantedIssues.map((i) => `${i.id} ${i.kind}`).toSorted();
     expect(found).toEqual(planted);
   },
 );
 
 test('plants 24 problems over all kinds and families', () => {
-  const kinds = plantedIssues.reduce<Record<string, number>>(
-    (acc, i) => ({ ...acc, [i.kind]: (acc[i.kind] ?? 0) + 1 }),
-    {},
-  );
-  expect(kinds).toEqual({ gap: 8, overlap: 7, 'broken-chain': 6, 'duplicate-model': 3 });
+  const count = (kind: string) => plantedIssues.filter((i) => i.kind === kind).length;
+  const kinds = ['gap', 'overlap', 'broken-chain', 'duplicate-model'].map(count);
+  expect(kinds).toEqual([8, 7, 6, 3]);
   const families = new Set(analysed.issues.map((i) => familyOf.get(i.modelId ?? '')));
   expect(families).toEqual(
     new Set(['forklift', 'telehandler', 'scissor-lift', 'compact-excavator']),
   );
   const chains = analysed.issues.filter((i) => i.kind === 'broken-chain');
-  expect(chains.map((i) => i.cause).sort()).toEqual([
+  expect(chains.map((i) => i.cause).toSorted()).toEqual([
     'loop',
     'loop',
     'loop',
@@ -323,8 +322,9 @@ describe('the demo machine', () => {
     const onDemo = new Set(
       dataset.fitment.filter((r) => r.modelId === DEMO.modelId).map((r) => r.partId),
     );
-    for (const issue of analysed.issues.filter((i) => i.kind === 'broken-chain'))
+    for (const issue of analysed.issues.filter((i) => i.kind === 'broken-chain')) {
       expect(issue.partIds.some((id) => onDemo.has(id))).toBe(false);
+    }
   });
 
   test('the demo gaps lead the gap queue and come right after problems that hit several machines', () => {
@@ -346,7 +346,7 @@ describe('the demo machine', () => {
   test('the impact sort is by Unknown answers, then machine, then id', () => {
     const keys = analysed.issues.map((i) => [-i.impact, i.modelId ?? '~', i.id].join(' '));
     expect(keys).toEqual(
-      [...keys].sort((a, b) => {
+      [...keys].toSorted((a, b) => {
         const [ia = 0] = a.split(' ').map(Number);
         const [ib = 0] = b.split(' ').map(Number);
         return ia - ib || (a < b ? -1 : 1);

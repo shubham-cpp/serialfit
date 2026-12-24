@@ -1,6 +1,6 @@
 /**
  * Measures the app's own work: how long a click takes to show, what React renders for it, and how
- * many elements are in the page with and without virtual lists. The tables in docs/performance.md
+ * many elements are in the page with and without a virtual list. The tables in docs/performance.md
  * come from here. `pnpm perf` builds what it needs into .tmp/perf and leaves dist/ alone.
  * Close other programs first: it takes a few minutes, one page at a time.
  */
@@ -54,10 +54,9 @@ const profiler = [
   replaceIn('src/main.tsx', '</StrictMode>', '</Profiler></StrictMode>'),
   replaceIn('src/main.tsx', 'import { lazy,', 'import { Profiler, lazy,'),
 ];
-/** The same lists, but with every row in the page. */
+/** The results, but with every row in the page. */
 const allRows = [
   replaceIn('src/features/fit-check/use-group-virtualizer.ts', 'overscan: 8', 'overscan: 1e6'),
-  replaceIn('src/features/desk/issue-list.tsx', 'overscan: 8', 'overscan: 1e6'),
 ];
 
 /** Builds the app and serves it with the API. Returns its address. */
@@ -95,8 +94,9 @@ async function openPage(viewport: (typeof SIZES)[number]) {
   await page.addInitScript(() => {
     globalThis.perf = { events: [], commits: [] };
     new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as PerformanceEventTiming[])
+      for (const entry of list.getEntries() as PerformanceEventTiming[]) {
         if (entry.interactionId) globalThis.perf.events.push(entry.duration);
+      }
     }).observe({ type: 'event', durationThreshold: 16 } as PerformanceObserverInit);
   });
   const cdp = await context.newCDPSession(page);
@@ -206,22 +206,14 @@ async function measure(url: string, show: (samples: Sample[]) => Record<string, 
 /** Elements in the page, once it is loaded. The same in every run, so once is enough. */
 async function countElements(url: string) {
   const counts: Record<string, number> = {};
-  for (const size of SIZES)
-    for (const [name, path, ready] of [
-      ['results', RESULTS, resultsReady],
-      [
-        'desk, all problems',
-        '/desk',
-        (page: Page) => page.getByRole('list', { name: /^Problems/ }).waitFor(),
-      ],
-    ] as const) {
-      const page = await openPage(size);
-      await page.goto(url + path);
-      await ready(page);
-      await page.waitForTimeout(500);
-      counts[`${name}, ${size.width} px`] = await page.locator('*').count();
-      await page.context().close();
-    }
+  for (const size of SIZES) {
+    const page = await openPage(size);
+    await page.goto(url + RESULTS);
+    await resultsReady(page);
+    await page.waitForTimeout(500);
+    counts[`${size.width} px`] = await page.locator('*').count();
+    await page.context().close();
+  }
   return counts;
 }
 
@@ -242,7 +234,7 @@ console.log('\nReact rendering');
 await measure(profiled.url, render);
 console.log('\nReact rendering with every row in the page');
 await measure(everyRow.url, render);
-console.log('\nElements in the page');
+console.log('\nElements in the page: results');
 const virtual = await countElements(plain.url);
 const all = await countElements(everyRow.url);
 console.table(

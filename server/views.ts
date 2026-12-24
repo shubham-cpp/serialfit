@@ -1,23 +1,8 @@
 /**
- * Projections: the fields each screen needs, copied into new objects. A response never hands out
- * an object from the analysed data, which many visitors share. All wording a screen shows about
+ * Projections: the fields each screen needs. The analysed data is shared by many visitors: these
+ * functions read it and never change it (the core freezes it in tests). All wording a screen shows about
  * the data (the `why` of an answer, the toast) is built here, so the browser holds no domain text.
  */
-import type {
-  DuplicateView,
-  EvidenceView,
-  FitItem,
-  IssueResponse,
-  IssueView,
-  ModelView,
-  OutcomeView,
-  PartRef,
-  PartSummary,
-  PartView,
-  RecordRef,
-  SampleRef,
-  TimelineView,
-} from '../src/api-client/types.ts';
 import {
   answerKey,
   findModel,
@@ -25,6 +10,7 @@ import {
   formatSpan,
   machineName,
   type Analysed,
+  type ChainPart,
   type FitAnswer,
   type FixOptions,
   type Issue,
@@ -35,7 +21,7 @@ import {
   type Timeline,
 } from '../src/core/index.ts';
 
-export function modelView(analysed: Analysed, model: Model): ModelView {
+export function modelView(analysed: Analysed, model: Model) {
   return {
     id: model.id,
     makeId: model.makeId,
@@ -48,17 +34,17 @@ export function modelView(analysed: Analysed, model: Model): ModelView {
   };
 }
 
-const recordRef = (analysed: Analysed, modelId: string): RecordRef => ({
+const recordRef = (analysed: Analysed, modelId: string) => ({
   modelId,
   machine: machineName(analysed.index, modelId),
 });
 
-export const partRef = (analysed: Analysed, id: string): PartRef => ({
+export const partRef = (analysed: Analysed, id: string) => ({
   id,
   partNumber: analysed.index.parts.get(id)?.partNumber ?? null,
 });
 
-const partSummary = (part: Part): PartSummary => ({
+const partSummary = (part: Part) => ({
   id: part.id,
   partNumber: part.partNumber,
   name: part.name,
@@ -151,7 +137,7 @@ function whyOf(
   }
 }
 
-function evidenceView(context: AnswerContext, answer: FitAnswer): EvidenceView {
+function evidenceView(context: AnswerContext, answer: FitAnswer) {
   const { analysed, model } = context;
   const { rows, chain, issueId, noPart, interchangeable } = answer.evidence;
   const issue = issueId ? (analysed.issuesById.get(issueId) ?? null) : null;
@@ -175,10 +161,7 @@ function evidenceView(context: AnswerContext, answer: FitAnswer): EvidenceView {
 }
 
 /** A machine entered twice: one notice for every answer that is Unknown because of it. */
-export function duplicateView(
-  { analysed, model }: AnswerContext,
-  answers: readonly FitAnswer[],
-): DuplicateView | null {
+export function duplicateView({ analysed, model }: AnswerContext, answers: readonly FitAnswer[]) {
   const unknown = answers.filter((a) => a.reason === 'duplicate-model');
   const issueId = unknown[0]?.evidence.issueId;
   if (!issueId) return null;
@@ -199,7 +182,7 @@ export function recordedPart(
   answer: FitAnswer,
   timeline: Timeline | null,
   serial: number,
-): PartRef | null {
+): ChainPart | null {
   if (answer.status !== 'no-fit' || !timeline) return null;
   const ids = new Set(
     timeline.rows
@@ -212,7 +195,7 @@ export function recordedPart(
   return ids.size === 1 && only !== undefined ? partRef(analysed, only) : null;
 }
 
-export function fitItem(context: AnswerContext, answer: FitAnswer): FitItem {
+export function fitItem(context: AnswerContext, answer: FitAnswer) {
   const { analysed } = context;
   const part = answer.partId ? analysed.index.parts.get(answer.partId) : undefined;
   return {
@@ -232,7 +215,7 @@ export function fitItem(context: AnswerContext, answer: FitAnswer): FitItem {
 const positionCategory = (analysed: Analysed, positionId: string | null) =>
   positionId ? (analysed.index.positions.get(positionId)?.categoryId ?? null) : null;
 
-export function partView(analysed: Analysed, part: Part): PartView {
+export function partView(analysed: Analysed, part: Part) {
   return {
     id: part.id,
     partNumber: part.partNumber,
@@ -245,21 +228,21 @@ export function partView(analysed: Analysed, part: Part): PartView {
     price: part.price,
     currency: part.currency,
     stock: part.stock,
-    specs: { ...part.specs },
-    tags: [...part.tags],
+    specs: part.specs,
+    tags: part.tags,
     drawing: part.drawing,
     replaces: part.replaces,
   };
 }
 
-export function timelineView(analysed: Analysed, timeline: Timeline): TimelineView {
+export function timelineView(analysed: Analysed, timeline: Timeline) {
   const recordIds = [...new Set([timeline.modelId, ...timeline.rows.map((r) => r.modelId)])];
   return {
     modelId: timeline.modelId,
     records: recordIds.map((id) => recordRef(analysed, id)),
     positionId: timeline.positionId,
     positionName: analysed.index.positions.get(timeline.positionId)?.name ?? timeline.positionId,
-    span: { ...timeline.span },
+    span: timeline.span,
     rows: timeline.rows.map((r) => ({
       id: r.id,
       modelId: r.modelId,
@@ -268,14 +251,14 @@ export function timelineView(analysed: Analysed, timeline: Timeline): TimelineVi
       from: r.serialFrom,
       to: r.serialTo,
     })),
-    overlaps: timeline.overlaps.map((z) => ({ ...z })),
-    gaps: timeline.gaps.map((z) => ({ ...z })),
-    noPart: timeline.noPart.map((z) => ({ ...z })),
-    interchangeable: timeline.interchangeable.map((z) => ({ ...z })),
+    overlaps: timeline.overlaps,
+    gaps: timeline.gaps,
+    noPart: timeline.noPart,
+    interchangeable: timeline.interchangeable,
   };
 }
 
-export function issueView(analysed: Analysed, issue: Issue): IssueView {
+export function issueView(analysed: Analysed, issue: Issue) {
   const { index } = analysed;
   return {
     id: issue.id,
@@ -289,7 +272,7 @@ export function issueView(analysed: Analysed, issue: Issue): IssueView {
 }
 
 /** A machine and serial; a merged record names the kept model. */
-function sampleRef(analysed: Analysed, modelId: string, serial: number): SampleRef {
+function sampleRef(analysed: Analysed, modelId: string, serial: number) {
   const model = findModel(analysed.dataset, modelId);
   const id = model?.id ?? modelId;
   return {
@@ -300,28 +283,24 @@ function sampleRef(analysed: Analysed, modelId: string, serial: number): SampleR
 }
 
 /**
- * `fixOptions` builds new objects except `issue`, which is replaced by its view. The part numbers
- * in `labels.parts` are left out: `issue.parts` has them.
+ * The issue is replaced by its view. The part numbers in `labels.parts` are left out: `issue.parts`
+ * has them.
  */
-export function issueDetail(
-  analysed: Analysed,
-  options: FixOptions,
-  timeline: Timeline | null,
-): IssueResponse {
+export function issueDetail(analysed: Analysed, options: FixOptions, timeline: Timeline | null) {
   const { issue, labels, sample, ...rest } = options;
   const model = issue.modelId ? findModel(analysed.dataset, issue.modelId) : null;
   return {
-    ...structuredClone(rest),
+    ...rest,
     issue: {
       ...issueView(analysed, issue),
-      modelIds: [...issue.modelIds],
-      span: issue.span ? { ...issue.span } : null,
+      modelIds: issue.modelIds,
+      span: issue.span,
       cause: issue.cause,
       parts: issue.partIds.map((id) => partRef(analysed, id)),
       chain: issue.chain.map((id) => partRef(analysed, id)),
     },
     model: model ? modelView(analysed, model) : null,
-    labels: { machines: [...labels.machines], position: labels.position, serials: labels.serials },
+    labels: { machines: labels.machines, position: labels.position, serials: labels.serials },
     sample: sample ? sampleRef(analysed, sample.modelId, sample.serial) : null,
     timeline: timeline ? timelineView(analysed, timeline) : null,
   };
@@ -330,14 +309,14 @@ export function issueDetail(
 const answerCount = (n: number) => `${String(n)} ${n === 1 ? 'answer' : 'answers'}`;
 
 /** Counts and the resolved ids only: the raw outcome lists every changed answer. */
-export function outcomeView(analysed: Analysed, outcome: Outcome): OutcomeView {
+export function outcomeView(analysed: Analysed, outcome: Outcome) {
   const samples = outcome.samples.map((s) => ({
     ...sampleRef(analysed, s.modelId, s.serial),
     changed: s.changed.length,
     appeared: s.appeared,
     disappeared: s.disappeared,
-    before: s.before ? { ...s.before } : null,
-    after: s.after ? { ...s.after } : null,
+    before: s.before,
+    after: s.after,
   }));
   const total = samples.reduce((sum, s) => sum + s.changed, 0);
   const first = samples[0];
@@ -346,7 +325,7 @@ export function outcomeView(analysed: Analysed, outcome: Outcome): OutcomeView {
       (total === first.changed ? '' : ` ${answerCount(total)} changed in total.`)
     : 'No answers changed.';
   return {
-    resolvedIssueIds: [...outcome.resolvedIssueIds],
+    resolvedIssueIds: outcome.resolvedIssueIds,
     // A `distinct` can open hundreds of issues, so only their number is sent.
     createdIssueCount: outcome.createdIssueIds.length,
     changedAnswers: total,

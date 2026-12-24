@@ -3,7 +3,7 @@ import { useId, useRef, useState } from 'react';
 import { issueQuery } from '@/api-client/queries';
 import type { IssueView } from '@/api-client/types';
 import { Button } from '@/components/ui/button';
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select';
+import { NativeSelect } from '@/components/ui/native-select';
 import type { Fix } from '@/core/client';
 import { count } from '@/lib/format';
 import { cn } from '@/lib/utils';
@@ -16,8 +16,8 @@ type BulkBarProps = {
   onStage: (fixes: readonly Fix[]) => string | null;
   /** How many of these the desk can hold. */
   room: number;
-  /** These are staged now, and need no tick. `all`: none is left, so this bar goes away. */
-  onStaged: (issueIds: readonly string[], all: boolean) => void;
+  /** These are staged now, and need no tick. `none`: no tick is left, so this bar goes away. */
+  onStaged: (issueIds: readonly string[], none: boolean) => void;
   onClear: () => void;
 };
 
@@ -100,20 +100,20 @@ export function BulkBar({ selected, onStage, room, onStaged, onClear }: BulkBarP
           </label>
           <NativeSelect
             id={selectId}
-            className="w-full"
             value={action ?? ''}
             onChange={(event) => {
+              // SAFETY: the options are bulk actions.
               setPicked(event.target.value as BulkAction);
               setMessage(null);
             }}
           >
-            <NativeSelectOption value="" disabled>
+            <option value="" disabled>
               Pick a fix
-            </NativeSelectOption>
+            </option>
             {actions.map(({ action: value, label }) => (
-              <NativeSelectOption key={value} value={value}>
+              <option key={value} value={value}>
                 {label}
-              </NativeSelectOption>
+              </option>
             ))}
           </NativeSelect>
           {option?.rule ? <p>{option.rule}</p> : null}

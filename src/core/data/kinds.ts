@@ -1,32 +1,68 @@
 import { int, pick, type Rng } from '../random.ts';
 import type { Family } from '../types.ts';
 
-/**
- * Spec kinds: what a part's name label, spec table, price band and notes look like. Every
- * component template names one kind, so a bearing gets bearing sizes and a fuse costs a few euros.
- */
-export type SpecKind = keyof typeof KINDS;
-
+type Price = [min: number, max: number];
 type Spec = {
   /** Appended to the component name, e.g. "40 x 80 x 23 mm" ('' for none). */
   label: string;
   specs: Record<string, string>;
-  /** Overrides the kind's price band (cents), when the band depends on the spec (fuses, tyres). */
-  price?: [number, number];
+  /** Overrides the kind's price band, when the band depends on the spec (fuses, tyres). */
+  price?: Price;
 };
-type Kind = {
+export type Kind = {
   make: (rng: Rng, family: Family) => Spec;
   /** Euro cents. A component template can override it. */
-  price: [number, number];
+  price: Price;
   notes: string[];
 };
 
-const mm = (n: number) => `${n} mm`;
-const step = (rng: Rng, min: number, max: number, by: number) => int(rng, min / by, max / by) * by;
+/** Draws one value of a spec table. */
+type Draw = (rng: Rng, family: Family) => string;
+
+const oneOf = (values: readonly (string | number)[], unit = ''): Draw => {
+  return (rng) => `${pick(rng, values)}${unit}`;
+};
+/** A number from `min` to `max`, in steps of `by`. */
+const range = (min: number, max: number, by: number, unit = ''): Draw => {
+  return (rng) => `${int(rng, min / by, max / by) * by}${unit}`;
+};
+const mm = (...values: number[]) => oneOf(values, ' mm');
+const mmRange = (min: number, max: number, by: number) => range(min, max, by, ' mm');
+
+/** "40 mm" and "80 mm" as "40 x 80 mm". */
+const size = (...lengths: string[]) => `${lengths.map(parseFloat).join(' x ')} mm`;
+const sizeOf = (...draws: Draw[]): Draw => {
+  return (rng, family) => size(...draws.map((draw) => draw(rng, family)));
+};
+
+/**
+ * A kind as a table: its price band, its notes and its specs. The specs are drawn from top to
+ * bottom, so their order decides the data. `label` is the first spec, unless it is given.
+ */
+function kind<Key extends string>(
+  price: Price,
+  notes: string[],
+  table: Record<Key, string | Draw>,
+  label: (specs: Record<Key, string>) => string = (specs) => Object.values<string>(specs)[0] ?? '',
+): Kind {
+  const make = (rng: Rng, family: Family) => {
+    // SAFETY: the entries have the keys of `table`.
+    const specs = Object.fromEntries(
+      Object.entries<string | Draw>(table).map(([name, value]) => [
+        name,
+        typeof value === 'string' ? value : value(rng, family),
+      ]),
+    ) as Record<Key, string>;
+    return { label: label(specs), specs };
+  };
+  return { make, price, notes };
+}
 
 const PAIRS = 'Replace in pairs for even wear.';
 const SERVICE = 'Change at every service.';
 const OIL = 'Lightly oil before fitting.';
+const CALIBRATE = 'Calibrate after fitting.';
+const SHAPES = ['straight', '45 degree', '90 degree'];
 
 export const GENERIC_NOTES = [
   'Supplied with fitting instructions.',
@@ -34,7 +70,7 @@ export const GENERIC_NOTES = [
   'Sold as a single unit.',
 ];
 
-const TYRES: Record<Family, { sizes: string[]; types: string[]; price: [number, number] }> = {
+const TYRES: Record<Family, { sizes: string[]; types: string[]; price: Price }> = {
   forklift: {
     sizes: ['18x7-8', '21x8-9', '23x9-10', '28x9-15', '6.50-10'],
     types: ['pneumatic', 'solid resilient'],
@@ -57,769 +93,421 @@ const TYRES: Record<Family, { sizes: string[]; types: string[]; price: [number, 
   },
 };
 
+const FUSES: Record<'blade' | 'maxi' | 'bolt-down', { amps: number[]; price: Price }> = {
+  blade: { amps: [5, 7.5, 10, 15, 20, 25, 30], price: [200, 600] },
+  maxi: { amps: [40, 50, 60], price: [500, 1200] },
+  'bolt-down': { amps: [100, 150, 200, 250], price: [900, 2500] },
+};
+
+/** A ring round a shaft, e.g. "40 x 80 x 23 mm": the outer diameter follows from the inner one. */
+function sleeve(
+  price: Price,
+  notes: string[],
+  ring: { inner: [string, Draw]; wall: number[]; width: [string, Draw]; last: [string, Draw] },
+): Kind {
+  const make = (rng: Rng, family: Family) => {
+    const inner = ring.inner[1](rng, family);
+    const outer = `${Number.parseFloat(inner) + pick(rng, ring.wall)} mm`;
+    const width = ring.width[1](rng, family);
+    const specs = {
+      [ring.inner[0]]: inner,
+      'Outer diameter': outer,
+      [ring.width[0]]: width,
+      [ring.last[0]]: ring.last[1](rng, family),
+    };
+    return { label: size(inner, outer, width), specs };
+  };
+  return { make, price, notes };
+}
+
+/**
+ * What a part's name label, spec table, price band and notes look like. Every component template
+ * names one kind, so a bearing gets bearing sizes and a fuse costs a few euros.
+ */
 export const KINDS = {
-  friction: {
-    make: (rng) => {
-      const width = step(rng, 50, 150, 5);
-      const thickness = int(rng, 10, 20);
-      return {
-        label: `${width} x ${thickness} mm`,
-        specs: {
-          Width: mm(width),
-          Thickness: mm(thickness),
-          Material: pick(rng, ['sintered', 'organic', 'semi-metallic']),
-        },
-      };
+  friction: kind(
+    [3500, 14000],
+    [PAIRS, 'Check the disc for wear when fitting.'],
+    {
+      Width: mmRange(50, 150, 5),
+      Thickness: mmRange(10, 20, 1),
+      Material: oneOf(['sintered', 'organic', 'semi-metallic']),
     },
-    price: [3500, 14000],
-    notes: [PAIRS, 'Check the disc for wear when fitting.'],
-  },
+    (s) => size(s.Width, s.Thickness),
+  ),
   disc: {
-    make: (rng) => {
-      const diameter = step(rng, 180, 360, 10);
-      const thickness = int(rng, 10, 22);
-      return {
-        label: mm(diameter),
-        specs: {
-          Diameter: mm(diameter),
-          Thickness: mm(thickness),
-          'Minimum thickness': mm(thickness - 2),
-        },
-      };
-    },
     price: [6000, 26000],
     notes: [PAIRS],
-  },
-  cable: {
     make: (rng) => {
-      const length = step(rng, 800, 3000, 50);
-      return {
-        label: mm(length),
-        specs: { Length: mm(length), Ends: pick(rng, ['eye and thread', 'clevis and thread']) },
+      const diameter = `${int(rng, 18, 36) * 10} mm`;
+      const thickness = int(rng, 10, 22);
+      const specs = {
+        Diameter: diameter,
+        Thickness: `${thickness} mm`,
+        'Minimum thickness': `${thickness - 2} mm`,
       };
+      return { label: diameter, specs };
     },
-    price: [2500, 9000],
-    notes: [],
   },
-  cylinder: {
-    make: (rng) => {
-      const bore = pick(rng, [20, 25, 32, 40, 50, 63]);
-      const stroke = step(rng, 50, 400, 10);
-      return {
-        label: `${bore} x ${stroke} mm`,
-        specs: {
-          Bore: mm(bore),
-          Stroke: mm(stroke),
-          'Working pressure': `${pick(rng, [160, 210, 250])} bar`,
-        },
-      };
+  cable: kind([2500, 9000], [], {
+    Length: mmRange(800, 3000, 50),
+    Ends: oneOf(['eye and thread', 'clevis and thread']),
+  }),
+  cylinder: kind(
+    [15000, 90000],
+    ['Bleed the circuit after fitting.'],
+    {
+      Bore: mm(20, 25, 32, 40, 50, 63),
+      Stroke: mmRange(50, 400, 10),
+      'Working pressure': oneOf([160, 210, 250], ' bar'),
     },
-    price: [15000, 90000],
-    notes: ['Bleed the circuit after fitting.'],
-  },
-  'master-cylinder': {
-    make: (rng) => {
-      const bore = pick(rng, [19, 20.6, 22.2, 23.8, 25.4]);
-      return {
-        label: mm(bore),
-        specs: { Bore: mm(bore), Ports: pick(rng, ['M10 x 1', 'M12 x 1']) },
-      };
-    },
-    price: [9000, 30000],
-    notes: ['Bleed the brakes after fitting.'],
-  },
+    (s) => size(s.Bore, s.Stroke),
+  ),
+  'master-cylinder': kind([9000, 30000], ['Bleed the brakes after fitting.'], {
+    Bore: mm(19, 20.6, 22.2, 23.8, 25.4),
+    Ports: oneOf(['M10 x 1', 'M12 x 1']),
+  }),
   'seal-kit': {
+    price: [2500, 16000],
+    notes: [OIL, 'Includes rod seal, piston seal and wiper.'],
     make: (rng) => {
       const rod = pick(rng, [25, 30, 35, 40, 45, 50, 60]);
       const bore = rod + pick(rng, [15, 20, 25, 30]);
       return {
         label: `${rod}/${bore} mm`,
-        specs: { Rod: mm(rod), Bore: mm(bore), Material: pick(rng, ['PU', 'NBR', 'FKM']) },
+        specs: { Rod: `${rod} mm`, Bore: `${bore} mm`, Material: pick(rng, ['PU', 'NBR', 'FKM']) },
       };
     },
-    price: [2500, 16000],
-    notes: [OIL, 'Includes rod seal, piston seal and wiper.'],
   },
-  'o-ring': {
-    make: (rng) => {
-      const inner = int(rng, 5, 80);
-      const section = pick(rng, [1.5, 2, 2.5, 3, 3.5, 5.3]);
-      return {
-        label: `${inner} x ${section} mm`,
-        specs: {
-          'Inner diameter': mm(inner),
-          Section: mm(section),
-          Material: pick(rng, ['NBR 70', 'NBR 90', 'FKM']),
-        },
-      };
+  'o-ring': kind(
+    [80, 600],
+    [OIL],
+    {
+      'Inner diameter': mmRange(5, 80, 1),
+      Section: mm(1.5, 2, 2.5, 3, 3.5, 5.3),
+      Material: oneOf(['NBR 70', 'NBR 90', 'FKM']),
     },
-    price: [80, 600],
-    notes: [OIL],
-  },
-  'shaft-seal': {
-    make: (rng) => {
-      const inner = int(rng, 25, 90);
-      const outer = inner + pick(rng, [12, 15, 20, 25]);
-      const width = pick(rng, [7, 8, 10, 12]);
-      return {
-        label: `${inner} x ${outer} x ${width} mm`,
-        specs: {
-          'Inner diameter': mm(inner),
-          'Outer diameter': mm(outer),
-          Width: mm(width),
-          Material: pick(rng, ['NBR', 'FKM']),
-        },
-      };
-    },
-    price: [800, 6000],
-    notes: [OIL],
-  },
+    (s) => size(s['Inner diameter'], s.Section),
+  ),
+  'shaft-seal': sleeve([800, 6000], [OIL], {
+    inner: ['Inner diameter', mmRange(25, 90, 1)],
+    wall: [12, 15, 20, 25],
+    width: ['Width', mm(7, 8, 10, 12)],
+    last: ['Material', oneOf(['NBR', 'FKM'])],
+  }),
   filter: {
-    make: (rng) => {
-      const micron = pick(rng, [5, 10, 25]);
-      const spinOn = rng() < 0.6;
-      const height = step(rng, 80, 250, 5);
-      return {
-        label: `${micron} micron`,
-        specs: {
-          Rating: `${micron} micron`,
-          Type: spinOn ? 'spin-on' : 'element',
-          Height: mm(height),
-          ...(spinOn ? { Thread: pick(rng, ['M20 x 1.5', 'M22 x 1.5', '3/4-16 UNF']) } : {}),
-        },
-      };
-    },
     price: [900, 9000],
     notes: [SERVICE],
-  },
-  'air-filter': {
     make: (rng) => {
-      const outer = step(rng, 100, 300, 5);
-      const height = step(rng, 150, 400, 5);
-      return {
-        label: `${outer} x ${height} mm`,
-        specs: { 'Outer diameter': mm(outer), Height: mm(height), Seal: 'radial' },
+      const rating = `${pick(rng, [5, 10, 25])} micron`;
+      const spinOn = rng() < 0.6;
+      const specs = {
+        Rating: rating,
+        Type: spinOn ? 'spin-on' : 'element',
+        Height: `${int(rng, 16, 50) * 5} mm`,
+        ...(spinOn && { Thread: pick(rng, ['M20 x 1.5', 'M22 x 1.5', '3/4-16 UNF']) }),
       };
+      return { label: rating, specs };
     },
-    price: [1800, 9000],
-    notes: [SERVICE],
   },
-  hose: {
-    make: (rng) => {
-      const size = pick(rng, [6, 8, 10, 12, 16, 20]);
-      const length = step(rng, 300, 3000, 50);
-      return {
-        label: `DN${size} x ${length} mm`,
-        specs: {
-          Size: `DN${size}`,
-          Length: mm(length),
-          'Working pressure': `${pick(rng, [210, 250, 280, 350])} bar`,
-          Ends: pick(rng, ['JIC', 'ORFS', 'BSP']),
-        },
-      };
+  'air-filter': kind(
+    [1800, 9000],
+    [SERVICE],
+    { 'Outer diameter': mmRange(100, 300, 5), Height: mmRange(150, 400, 5), Seal: 'radial' },
+    (s) => size(s['Outer diameter'], s.Height),
+  ),
+  hose: kind(
+    [2000, 14000],
+    ['Check the routing before fitting.'],
+    {
+      Size: oneOf(['DN6', 'DN8', 'DN10', 'DN12', 'DN16', 'DN20']),
+      Length: mmRange(300, 3000, 50),
+      'Working pressure': oneOf([210, 250, 280, 350], ' bar'),
+      Ends: oneOf(['JIC', 'ORFS', 'BSP']),
     },
-    price: [2000, 14000],
-    notes: ['Check the routing before fitting.'],
-  },
-  fitting: {
-    make: (rng) => {
-      const thread = pick(rng, ['M18 x 1.5', 'M22 x 1.5', '3/4-16 UNF', '1/2 BSP']);
-      const shape = pick(rng, ['straight', '45 degree', '90 degree']);
-      return { label: `${thread}, ${shape}`, specs: { Thread: thread, Shape: shape } };
-    },
-    price: [400, 2500],
-    notes: [],
-  },
+    (s) => `${s.Size} x ${s.Length}`,
+  ),
+  fitting: kind(
+    [400, 2500],
+    [],
+    { Thread: oneOf(['M18 x 1.5', 'M22 x 1.5', '3/4-16 UNF', '1/2 BSP']), Shape: oneOf(SHAPES) },
+    (s) => `${s.Thread}, ${s.Shape}`,
+  ),
   fuse: {
-    make: (rng) => {
-      const type = pick(rng, ['blade', 'blade', 'blade', 'maxi', 'bolt-down']);
-      const amps =
-        type === 'blade'
-          ? pick(rng, [5, 7.5, 10, 15, 20, 25, 30])
-          : type === 'maxi'
-            ? pick(rng, [40, 50, 60])
-            : pick(rng, [100, 150, 200, 250]);
-      return {
-        label: `${amps} A ${type}`,
-        specs: { Rating: `${amps} A`, Type: type },
-        price: type === 'blade' ? [200, 600] : type === 'maxi' ? [500, 1200] : [900, 2500],
-      };
-    },
     price: [200, 2500],
     notes: ['Find the cause before replacing a blown fuse.'],
-  },
-  relay: {
     make: (rng) => {
-      const volts = pick(rng, [12, 24, 48]);
-      const amps = pick(rng, [30, 40, 70]);
-      return {
-        label: `${volts} V ${amps} A`,
-        specs: { Voltage: `${volts} V`, Rating: `${amps} A`, Pins: pick(rng, ['4', '5']) },
-      };
+      const type = pick(rng, ['blade', 'blade', 'blade', 'maxi', 'bolt-down'] as const);
+      const { amps, price } = FUSES[type];
+      const rating = `${pick(rng, amps)} A`;
+      return { label: `${rating} ${type}`, specs: { Rating: rating, Type: type }, price };
     },
-    price: [800, 3500],
-    notes: [],
   },
-  sensor: {
-    make: (rng) => {
-      const output = pick(rng, ['PNP', 'NPN', '4-20 mA']);
-      return {
-        label: output,
-        specs: {
-          Supply: '10-30 V',
-          Output: output,
-          Connector: pick(rng, ['M12 4-pin', 'M8 3-pin', '3-pin sealed']),
-        },
-      };
+  relay: kind(
+    [800, 3500],
+    [],
+    { Voltage: oneOf([12, 24, 48], ' V'), Rating: oneOf([30, 40, 70], ' A'), Pins: oneOf([4, 5]) },
+    (s) => `${s.Voltage} ${s.Rating}`,
+  ),
+  sensor: kind(
+    [3000, 22000],
+    [CALIBRATE],
+    {
+      Supply: '10-30 V',
+      Output: oneOf(['PNP', 'NPN', '4-20 mA']),
+      Connector: oneOf(['M12 4-pin', 'M8 3-pin', '3-pin sealed']),
     },
-    price: [3000, 22000],
-    notes: ['Calibrate after fitting.'],
-  },
-  harness: {
-    make: (rng) => {
-      const length = int(rng, 1, 8);
-      return {
-        label: `${length} m`,
-        specs: { Length: `${length} m`, Connectors: String(int(rng, 4, 24)) },
-      };
+    (s) => s.Output,
+  ),
+  harness: kind([8000, 60000], [], { Length: range(1, 8, 1, ' m'), Connectors: range(4, 24, 1) }),
+  connector: kind(
+    [300, 1800],
+    [],
+    { Pins: oneOf([2, 3, 4, 6, 8, 12]), Sealing: oneOf(['sealed', 'unsealed']) },
+    (s) => `${s.Pins}-pin`,
+  ),
+  battery: kind(
+    [15000, 30000],
+    ['Charge fully before first use.'],
+    { Voltage: '6 V', Capacity: oneOf([200, 225, 245], ' Ah'), Type: oneOf(['flooded', 'AGM']) },
+    (s) => `${s.Voltage} ${s.Capacity}`,
+  ),
+  charger: kind([40000, 110000], [], {
+    Output: oneOf(['24 V 20 A', '24 V 25 A', '24 V 30 A']),
+    Input: '230 V',
+  }),
+  motor: kind(
+    [25000, 70000],
+    [],
+    {
+      Voltage: (_rng, family) => (family === 'scissor-lift' ? '24 V' : '12 V'),
+      Power: (rng, family) =>
+        `${pick(rng, family === 'scissor-lift' ? [1.2, 1.5, 2.2, 3, 4.5] : [2, 2.2, 2.8, 3])} kW`,
     },
-    price: [8000, 60000],
-    notes: [],
-  },
-  connector: {
-    make: (rng) => {
-      const pins = pick(rng, [2, 3, 4, 6, 8, 12]);
-      return {
-        label: `${pins}-pin`,
-        specs: { Pins: String(pins), Sealing: pick(rng, ['sealed', 'unsealed']) },
-      };
-    },
-    price: [300, 1800],
-    notes: [],
-  },
-  battery: {
-    make: (rng) => {
-      const ah = pick(rng, [200, 225, 245]);
-      return {
-        label: `6 V ${ah} Ah`,
-        specs: { Voltage: '6 V', Capacity: `${ah} Ah`, Type: pick(rng, ['flooded', 'AGM']) },
-      };
-    },
-    price: [15000, 30000],
-    notes: ['Charge fully before first use.'],
-  },
-  charger: {
-    make: (rng) => {
-      const amps = pick(rng, [20, 25, 30]);
-      return {
-        label: `24 V ${amps} A`,
-        specs: { Output: `24 V ${amps} A`, Input: '230 V' },
-      };
-    },
-    price: [40000, 110000],
-    notes: [],
-  },
-  motor: {
-    make: (rng, family) => {
-      const volts = family === 'scissor-lift' ? 24 : 12;
-      const kw = pick(rng, family === 'scissor-lift' ? [1.2, 1.5, 2.2, 3, 4.5] : [2, 2.2, 2.8, 3]);
-      return {
-        label: `${volts} V ${kw} kW`,
-        specs: { Voltage: `${volts} V`, Power: `${kw} kW` },
-      };
-    },
-    price: [25000, 70000],
-    notes: [],
-  },
-  alternator: {
-    make: (rng) => {
-      const amps = pick(rng, [55, 65, 80, 95]);
-      return { label: `12 V ${amps} A`, specs: { Voltage: '12 V', Output: `${amps} A` } };
-    },
-    price: [20000, 60000],
-    notes: [],
-  },
-  light: {
-    make: (rng) => {
-      const lumens = step(rng, 800, 4000, 100);
-      return {
-        label: `LED ${lumens} lm`,
-        specs: { Type: 'LED', Output: `${lumens} lm`, Voltage: pick(rng, ['12-24 V', '10-80 V']) },
-      };
-    },
-    price: [2500, 18000],
-    notes: [],
-  },
-  alarm: {
-    make: (rng) => {
-      const db = pick(rng, [87, 97, 107]);
-      return {
-        label: `${db} dB`,
-        specs: { Volume: `${db} dB`, Voltage: pick(rng, ['12-48 V', '12-80 V']) },
-      };
-    },
-    price: [2000, 8000],
-    notes: [],
-  },
-  bearing: {
-    make: (rng) => {
-      const bore = pick(rng, [30, 35, 40, 45, 50, 55, 60]);
-      const outer = bore + pick(rng, [25, 30, 35, 40]);
-      const width = pick(rng, [17, 20, 23, 26]);
-      return {
-        label: `${bore} x ${outer} x ${width} mm`,
-        specs: {
-          Bore: mm(bore),
-          'Outer diameter': mm(outer),
-          Width: mm(width),
-          Type: pick(rng, ['taper roller', 'ball']),
-        },
-      };
-    },
-    price: [1500, 12000],
-    notes: ['Pack with grease before fitting.'],
-  },
+    (s) => `${s.Voltage} ${s.Power}`,
+  ),
+  alternator: kind(
+    [20000, 60000],
+    [],
+    { Voltage: '12 V', Output: oneOf([55, 65, 80, 95], ' A') },
+    (s) => `${s.Voltage} ${s.Output}`,
+  ),
+  light: kind(
+    [2500, 18000],
+    [],
+    { Type: 'LED', Output: range(800, 4000, 100, ' lm'), Voltage: oneOf(['12-24 V', '10-80 V']) },
+    (s) => `${s.Type} ${s.Output}`,
+  ),
+  alarm: kind([2000, 8000], [], {
+    Volume: oneOf([87, 97, 107], ' dB'),
+    Voltage: oneOf(['12-48 V', '12-80 V']),
+  }),
+  bearing: sleeve([1500, 12000], ['Pack with grease before fitting.'], {
+    inner: ['Bore', mm(30, 35, 40, 45, 50, 55, 60)],
+    wall: [25, 30, 35, 40],
+    width: ['Width', mm(17, 20, 23, 26)],
+    last: ['Type', oneOf(['taper roller', 'ball'])],
+  }),
   tyre: {
-    make: (rng, family) => {
-      const { sizes, types, price } = TYRES[family];
-      const size = pick(rng, sizes);
-      return { label: size, specs: { Size: size, Type: pick(rng, types) }, price };
-    },
     price: [8000, 140000],
     notes: [PAIRS],
-  },
-  pin: {
-    make: (rng) => {
-      const diameter = pick(rng, [25, 30, 35, 40, 45, 50, 60, 70]);
-      const length = step(rng, 80, 300, 5);
-      return {
-        label: `${diameter} x ${length} mm`,
-        specs: {
-          Diameter: mm(diameter),
-          Length: mm(length),
-          Finish: pick(rng, ['hardened, zinc plated', 'chrome plated']),
-        },
-      };
+    make: (rng, family) => {
+      const { sizes, types, price } = TYRES[family];
+      const label = pick(rng, sizes);
+      return { label, specs: { Size: label, Type: pick(rng, types) }, price };
     },
-    price: [3000, 30000],
-    notes: ['Grease after fitting.'],
   },
-  bushing: {
-    make: (rng) => {
-      const inner = pick(rng, [25, 30, 35, 40, 45, 50, 60]);
-      const outer = inner + pick(rng, [5, 8, 10]);
-      const length = pick(rng, [20, 25, 30, 40, 50]);
-      return {
-        label: `${inner} x ${outer} x ${length} mm`,
-        specs: {
-          'Inner diameter': mm(inner),
-          'Outer diameter': mm(outer),
-          Length: mm(length),
-          Material: pick(rng, ['steel', 'bronze', 'composite']),
-        },
-      };
+  pin: kind(
+    [3000, 30000],
+    ['Grease after fitting.'],
+    {
+      Diameter: mm(25, 30, 35, 40, 45, 50, 60, 70),
+      Length: mmRange(80, 300, 5),
+      Finish: oneOf(['hardened, zinc plated', 'chrome plated']),
     },
-    price: [600, 4000],
-    notes: [],
-  },
-  chain: {
-    make: (rng) => {
-      const pitch = pick(rng, ['3/4 in', '1 in', '1 1/4 in']);
-      const lacing = pick(rng, ['4x4', '4x6', '6x6']);
-      return {
-        label: `${pitch} ${lacing}`,
-        specs: { Pitch: pitch, Lacing: lacing, Links: String(int(rng, 60, 140)) },
-      };
+    (s) => size(s.Diameter, s.Length),
+  ),
+  bushing: sleeve([600, 4000], [], {
+    inner: ['Inner diameter', mm(25, 30, 35, 40, 45, 50, 60)],
+    wall: [5, 8, 10],
+    width: ['Length', mm(20, 25, 30, 40, 50)],
+    last: ['Material', oneOf(['steel', 'bronze', 'composite'])],
+  }),
+  chain: kind(
+    [15000, 60000],
+    [PAIRS],
+    {
+      Pitch: oneOf(['3/4 in', '1 in', '1 1/4 in']),
+      Lacing: oneOf(['4x4', '4x6', '6x6']),
+      Links: range(60, 140, 1),
     },
-    price: [15000, 60000],
-    notes: [PAIRS],
-  },
-  roller: {
-    make: (rng) => {
-      const outer = step(rng, 70, 200, 5);
-      const width = int(rng, 20, 60);
-      return {
-        label: `${outer} x ${width} mm`,
-        specs: { 'Outer diameter': mm(outer), Width: mm(width) },
-      };
+    (s) => `${s.Pitch} ${s.Lacing}`,
+  ),
+  roller: kind(
+    [2500, 9000],
+    [],
+    { 'Outer diameter': mmRange(70, 200, 5), Width: mmRange(20, 60, 1) },
+    (s) => size(s['Outer diameter'], s.Width),
+  ),
+  sprocket: kind(
+    [15000, 45000],
+    ['Replace together with the track when worn.'],
+    { Teeth: range(19, 25, 1), 'Bolt holes': oneOf([9, 10, 12]) },
+    (s) => `${s.Teeth} teeth`,
+  ),
+  track: kind(
+    [60000, 160000],
+    [PAIRS],
+    { Width: mm(180, 230, 250, 300, 350), Pitch: mm(72, 86, 90), Links: range(37, 56, 1) },
+    (s) => `${Number.parseFloat(s.Width)} x ${Number.parseFloat(s.Pitch)} x ${s.Links}`,
+  ),
+  tooth: kind(
+    [1500, 6000],
+    ['Fit with a new pin and retainer.'],
+    { Fitting: oneOf(['side pin', 'top pin']), Width: mmRange(40, 120, 10) },
+    (s) => `${s.Fitting}, ${s.Width}`,
+  ),
+  'cutting-edge': kind(
+    [12000, 40000],
+    [],
+    { Length: mmRange(1000, 1800, 10), Thickness: mm(16, 20, 25), Steel: 'hardened' },
+    (s) => size(s.Length, s.Thickness),
+  ),
+  belt: kind(
+    [1000, 4500],
+    ['Check the tension after 50 hours.'],
+    { Profile: oneOf(['AVX10', 'AVX13', '6PK']), Length: mmRange(800, 1600, 10) },
+    (s) => `${s.Profile} ${s.Length}`,
+  ),
+  'glow-plug': kind(
+    [1200, 4000],
+    [],
+    { Voltage: '12 V', Thread: oneOf(['M10 x 1', 'M12 x 1.25']) },
+    (s) => `${s.Voltage} ${s.Thread}`,
+  ),
+  'spark-plug': kind(
+    [600, 1500],
+    [SERVICE],
+    { Thread: 'M14 x 1.25', Gap: mm(0.8, 0.9, 1, 1.1) },
+    (s) => `M14, gap ${s.Gap}`,
+  ),
+  coil: kind(
+    [4000, 12000],
+    [],
+    { Voltage: '12 V', Type: oneOf(['single spark', 'double spark']) },
+    (s) => s.Type,
+  ),
+  injector: kind(
+    [18000, 45000],
+    ['Fit with a new sealing washer.'],
+    { 'Nozzle holes': oneOf([4, 5, 6]), 'Opening pressure': range(200, 280, 10, ' bar') },
+    (s) => `${s['Nozzle holes']}-hole`,
+  ),
+  thermostat: kind([1500, 5000], [], { 'Opening temperature': oneOf([71, 76, 82, 88], ' °C') }),
+  gasket: kind([500, 3500], ['Never reuse a gasket.'], {
+    Material: oneOf(['multi-layer steel', 'graphite', 'fibre']),
+  }),
+  'water-pump': kind(
+    [12000, 35000],
+    [],
+    { Impeller: oneOf(['cast iron', 'plastic']), 'Gasket included': 'yes' },
+    () => '',
+  ),
+  valve: kind([15000, 120000], [], {
+    'Maximum pressure': range(180, 350, 10, ' bar'),
+    Ports: oneOf(['3/8 BSP', '1/2 BSP', 'SAE 8']),
+    Operation: oneOf(['solenoid 12 V', 'solenoid 24 V', 'manual']),
+  }),
+  pump: kind([40000, 160000], ['Fill the pump with oil before start-up.'], {
+    Displacement: oneOf([8, 11, 14, 16, 19, 23, 28], ' cc/rev'),
+    'Maximum pressure': range(200, 280, 10, ' bar'),
+  }),
+  'hydraulic-motor': kind([120000, 350000], [], {
+    Displacement: oneOf([160, 200, 250, 315], ' cc/rev'),
+  }),
+  joystick: kind([25000, 90000], [CALIBRATE], {
+    Axes: oneOf(['two-axis', 'single-axis']),
+    Voltage: '12-24 V',
+  }),
+  switch: kind([2000, 7000], [], {
+    Contacts: oneOf(['1 NC', '2 NC', '1 NC 1 NO']),
+    Mounting: '22 mm',
+  }),
+  seat: kind([18000, 60000], [], {
+    Cover: oneOf(['vinyl', 'fabric']),
+    Suspension: oneOf(['mechanical', 'none']),
+  }),
+  'seat-belt': kind([3000, 9000], [], {
+    Type: oneOf(['2-point retractable', '2-point static']),
+    Length: mmRange(1200, 1600, 50),
+  }),
+  mirror: kind([2500, 9000], [], {
+    Size: sizeOf(mmRange(150, 300, 10), mmRange(100, 250, 10)),
+    Glass: oneOf(['flat', 'convex']),
+  }),
+  wiper: kind([800, 3000], [], { Length: mmRange(350, 600, 25) }),
+  'wear-pad': kind([1500, 8000], [], {
+    Size: sizeOf(mmRange(40, 120, 5), mmRange(60, 200, 5), mm(10, 12, 15, 20)),
+    Material: oneOf(['nylon', 'UHMW-PE']),
+  }),
+  spring: kind(
+    [500, 2500],
+    [],
+    { Wire: mm(2, 2.5, 3, 4), 'Free length': mmRange(40, 200, 5) },
+    (s) => size(s.Wire, s['Free length']),
+  ),
+  clutch: kind(
+    [20000, 70000],
+    [],
+    { Plates: range(6, 12, 1), Friction: oneOf(['paper', 'sintered']) },
+    (s) => `${s.Plates} plates`,
+  ),
+  shaft: kind([25000, 120000], [], { Length: mmRange(400, 1200, 10), Splines: range(18, 34, 1) }),
+  'tie-rod': kind([3000, 12000], ['Check the alignment after fitting.'], {
+    Thread: oneOf(['M16 x 1.5', 'M18 x 1.5', 'M20 x 1.5']),
+    Length: mmRange(120, 300, 5),
+  }),
+  'steering-wheel': kind([4000, 15000], [], {
+    Diameter: mm(300, 330, 360),
+    'Spinner knob': oneOf(['yes', 'no']),
+  }),
+  fork: kind([30000, 90000], [PAIRS], {
+    Size: sizeOf(mmRange(900, 1500, 50), mm(100, 120, 125), mm(40, 45, 50)),
+    Class: oneOf(['ISO 2A', 'ISO 3A']),
+  }),
+  'slew-ring': kind([120000, 300000], [], {
+    'Outer diameter': mmRange(600, 1000, 10),
+    Teeth: range(70, 110, 1),
+  }),
+  'brake-unit': kind([15000, 70000], [], {
+    'Holding torque': range(20, 400, 5, ' Nm'),
+    Release: oneOf(['24 V', 'hydraulic']),
+  }),
+  'coolant-hose': kind([1500, 6000], [], {
+    'Inner diameter': mm(25, 32, 38, 45),
+    Length: mmRange(200, 700, 10),
+  }),
+  decal: kind([300, 2000], [], { Size: sizeOf(mmRange(50, 400, 10), mmRange(30, 200, 10)) }),
+  'grease-nipple': kind(
+    [80, 400],
+    [],
+    { Thread: oneOf(['M6', 'M8 x 1', 'M10 x 1', '1/8 BSP']), Shape: oneOf(SHAPES) },
+    (s) => `${s.Thread}, ${s.Shape}`,
+  ),
+  clamp: kind([80, 600], [], {
+    Range: (rng) => {
+      const from = int(rng, 5, 40) * 2;
+      return `${from}-${from + pick(rng, [6, 10, 16])} mm`;
     },
-    price: [2500, 9000],
-    notes: [],
-  },
-  sprocket: {
-    make: (rng) => {
-      const teeth = int(rng, 19, 25);
-      return {
-        label: `${teeth} teeth`,
-        specs: { Teeth: String(teeth), 'Bolt holes': String(pick(rng, [9, 10, 12])) },
-      };
-    },
-    price: [15000, 45000],
-    notes: ['Replace together with the track when worn.'],
-  },
-  track: {
-    make: (rng) => {
-      const width = pick(rng, [180, 230, 250, 300, 350]);
-      const pitch = pick(rng, [72, 86, 90]);
-      const links = int(rng, 37, 56);
-      return {
-        label: `${width} x ${pitch} x ${links}`,
-        specs: { Width: mm(width), Pitch: mm(pitch), Links: String(links) },
-      };
-    },
-    price: [60000, 160000],
-    notes: [PAIRS],
-  },
-  tooth: {
-    make: (rng) => {
-      const system = pick(rng, ['side pin', 'top pin']);
-      const width = step(rng, 40, 120, 10);
-      return { label: `${system}, ${width} mm`, specs: { Fitting: system, Width: mm(width) } };
-    },
-    price: [1500, 6000],
-    notes: ['Fit with a new pin and retainer.'],
-  },
-  'cutting-edge': {
-    make: (rng) => {
-      const length = step(rng, 1000, 1800, 10);
-      const thickness = pick(rng, [16, 20, 25]);
-      return {
-        label: `${length} x ${thickness} mm`,
-        specs: { Length: mm(length), Thickness: mm(thickness), Steel: 'hardened' },
-      };
-    },
-    price: [12000, 40000],
-    notes: [],
-  },
-  belt: {
-    make: (rng) => {
-      const profile = pick(rng, ['AVX10', 'AVX13', '6PK']);
-      const length = step(rng, 800, 1600, 10);
-      return { label: `${profile} ${length} mm`, specs: { Profile: profile, Length: mm(length) } };
-    },
-    price: [1000, 4500],
-    notes: ['Check the tension after 50 hours.'],
-  },
-  'glow-plug': {
-    make: (rng) => {
-      const thread = pick(rng, ['M10 x 1', 'M12 x 1.25']);
-      return { label: `12 V ${thread}`, specs: { Voltage: '12 V', Thread: thread } };
-    },
-    price: [1200, 4000],
-    notes: [],
-  },
-  'spark-plug': {
-    make: (rng) => {
-      const gap = pick(rng, [0.8, 0.9, 1, 1.1]);
-      return { label: `M14, gap ${gap} mm`, specs: { Thread: 'M14 x 1.25', Gap: mm(gap) } };
-    },
-    price: [600, 1500],
-    notes: [SERVICE],
-  },
-  coil: {
-    make: (rng) => {
-      const type = pick(rng, ['single spark', 'double spark']);
-      return { label: type, specs: { Voltage: '12 V', Type: type } };
-    },
-    price: [4000, 12000],
-    notes: [],
-  },
-  injector: {
-    make: (rng) => {
-      const holes = pick(rng, [4, 5, 6]);
-      return {
-        label: `${holes}-hole`,
-        specs: {
-          'Nozzle holes': String(holes),
-          'Opening pressure': `${step(rng, 200, 280, 10)} bar`,
-        },
-      };
-    },
-    price: [18000, 45000],
-    notes: ['Fit with a new sealing washer.'],
-  },
-  thermostat: {
-    make: (rng) => {
-      const temperature = pick(rng, [71, 76, 82, 88]);
-      return { label: `${temperature} °C`, specs: { 'Opening temperature': `${temperature} °C` } };
-    },
-    price: [1500, 5000],
-    notes: [],
-  },
-  gasket: {
-    make: (rng) => {
-      const material = pick(rng, ['multi-layer steel', 'graphite', 'fibre']);
-      return { label: material, specs: { Material: material } };
-    },
-    price: [500, 3500],
-    notes: ['Never reuse a gasket.'],
-  },
-  'water-pump': {
-    make: (rng) => ({
-      label: '',
-      specs: { Impeller: pick(rng, ['cast iron', 'plastic']), 'Gasket included': 'yes' },
-    }),
-    price: [12000, 35000],
-    notes: [],
-  },
-  valve: {
-    make: (rng) => {
-      const pressure = step(rng, 180, 350, 10);
-      return {
-        label: `${pressure} bar`,
-        specs: {
-          'Maximum pressure': `${pressure} bar`,
-          Ports: pick(rng, ['3/8 BSP', '1/2 BSP', 'SAE 8']),
-          Operation: pick(rng, ['solenoid 12 V', 'solenoid 24 V', 'manual']),
-        },
-      };
-    },
-    price: [15000, 120000],
-    notes: [],
-  },
-  pump: {
-    make: (rng) => {
-      const cc = pick(rng, [8, 11, 14, 16, 19, 23, 28]);
-      return {
-        label: `${cc} cc/rev`,
-        specs: {
-          Displacement: `${cc} cc/rev`,
-          'Maximum pressure': `${step(rng, 200, 280, 10)} bar`,
-        },
-      };
-    },
-    price: [40000, 160000],
-    notes: ['Fill the pump with oil before start-up.'],
-  },
-  'hydraulic-motor': {
-    make: (rng) => {
-      const cc = pick(rng, [160, 200, 250, 315]);
-      return { label: `${cc} cc/rev`, specs: { Displacement: `${cc} cc/rev` } };
-    },
-    price: [120000, 350000],
-    notes: [],
-  },
-  joystick: {
-    make: (rng) => {
-      const axes = pick(rng, ['two-axis', 'single-axis']);
-      return { label: axes, specs: { Axes: axes, Voltage: '12-24 V' } };
-    },
-    price: [25000, 90000],
-    notes: ['Calibrate after fitting.'],
-  },
-  switch: {
-    make: (rng) => {
-      const contacts = pick(rng, ['1 NC', '2 NC', '1 NC 1 NO']);
-      return { label: contacts, specs: { Contacts: contacts, Mounting: '22 mm' } };
-    },
-    price: [2000, 7000],
-    notes: [],
-  },
-  seat: {
-    make: (rng) => {
-      const material = pick(rng, ['vinyl', 'fabric']);
-      return {
-        label: material,
-        specs: { Cover: material, Suspension: pick(rng, ['mechanical', 'none']) },
-      };
-    },
-    price: [18000, 60000],
-    notes: [],
-  },
-  'seat-belt': {
-    make: (rng) => {
-      const type = pick(rng, ['2-point retractable', '2-point static']);
-      return { label: type, specs: { Type: type, Length: mm(step(rng, 1200, 1600, 50)) } };
-    },
-    price: [3000, 9000],
-    notes: [],
-  },
-  mirror: {
-    make: (rng) => {
-      const width = step(rng, 150, 300, 10);
-      const height = step(rng, 100, 250, 10);
-      return {
-        label: `${width} x ${height} mm`,
-        specs: { Size: `${width} x ${height} mm`, Glass: pick(rng, ['flat', 'convex']) },
-      };
-    },
-    price: [2500, 9000],
-    notes: [],
-  },
-  wiper: {
-    make: (rng) => {
-      const length = step(rng, 350, 600, 25);
-      return { label: mm(length), specs: { Length: mm(length) } };
-    },
-    price: [800, 3000],
-    notes: [],
-  },
-  'wear-pad': {
-    make: (rng) => {
-      const width = step(rng, 40, 120, 5);
-      const length = step(rng, 60, 200, 5);
-      const thickness = pick(rng, [10, 12, 15, 20]);
-      return {
-        label: `${width} x ${length} x ${thickness} mm`,
-        specs: {
-          Size: `${width} x ${length} x ${thickness} mm`,
-          Material: pick(rng, ['nylon', 'UHMW-PE']),
-        },
-      };
-    },
-    price: [1500, 8000],
-    notes: [],
-  },
-  spring: {
-    make: (rng) => {
-      const wire = pick(rng, [2, 2.5, 3, 4]);
-      const length = step(rng, 40, 200, 5);
-      return {
-        label: `${wire} x ${length} mm`,
-        specs: { Wire: mm(wire), 'Free length': mm(length) },
-      };
-    },
-    price: [500, 2500],
-    notes: [],
-  },
-  clutch: {
-    make: (rng) => {
-      const plates = int(rng, 6, 12);
-      return {
-        label: `${plates} plates`,
-        specs: { Plates: String(plates), Friction: pick(rng, ['paper', 'sintered']) },
-      };
-    },
-    price: [20000, 70000],
-    notes: [],
-  },
-  shaft: {
-    make: (rng) => {
-      const length = step(rng, 400, 1200, 10);
-      return {
-        label: mm(length),
-        specs: { Length: mm(length), Splines: String(int(rng, 18, 34)) },
-      };
-    },
-    price: [25000, 120000],
-    notes: [],
-  },
-  'tie-rod': {
-    make: (rng) => {
-      const thread = pick(rng, ['M16 x 1.5', 'M18 x 1.5', 'M20 x 1.5']);
-      return {
-        label: thread,
-        specs: { Thread: thread, Length: mm(step(rng, 120, 300, 5)) },
-      };
-    },
-    price: [3000, 12000],
-    notes: ['Check the alignment after fitting.'],
-  },
-  'steering-wheel': {
-    make: (rng) => {
-      const diameter = pick(rng, [300, 330, 360]);
-      return {
-        label: mm(diameter),
-        specs: { Diameter: mm(diameter), 'Spinner knob': pick(rng, ['yes', 'no']) },
-      };
-    },
-    price: [4000, 15000],
-    notes: [],
-  },
-  fork: {
-    make: (rng) => {
-      const length = step(rng, 900, 1500, 50);
-      const width = pick(rng, [100, 120, 125]);
-      const thickness = pick(rng, [40, 45, 50]);
-      return {
-        label: `${length} x ${width} x ${thickness} mm`,
-        specs: {
-          Size: `${length} x ${width} x ${thickness} mm`,
-          Class: pick(rng, ['ISO 2A', 'ISO 3A']),
-        },
-      };
-    },
-    price: [30000, 90000],
-    notes: [PAIRS],
-  },
-  'slew-ring': {
-    make: (rng) => {
-      const outer = step(rng, 600, 1000, 10);
-      return {
-        label: mm(outer),
-        specs: { 'Outer diameter': mm(outer), Teeth: String(int(rng, 70, 110)) },
-      };
-    },
-    price: [120000, 300000],
-    notes: [],
-  },
-  'brake-unit': {
-    make: (rng) => {
-      const torque = step(rng, 20, 400, 5);
-      return {
-        label: `${torque} Nm`,
-        specs: {
-          'Holding torque': `${torque} Nm`,
-          Release: pick(rng, ['24 V', 'hydraulic']),
-        },
-      };
-    },
-    price: [15000, 70000],
-    notes: [],
-  },
-  'coolant-hose': {
-    make: (rng) => {
-      const inner = pick(rng, [25, 32, 38, 45]);
-      return {
-        label: mm(inner),
-        specs: { 'Inner diameter': mm(inner), Length: mm(step(rng, 200, 700, 10)) },
-      };
-    },
-    price: [1500, 6000],
-    notes: [],
-  },
-  decal: {
-    make: (rng) => {
-      const width = step(rng, 50, 400, 10);
-      const height = step(rng, 30, 200, 10);
-      return { label: `${width} x ${height} mm`, specs: { Size: `${width} x ${height} mm` } };
-    },
-    price: [300, 2000],
-    notes: [],
-  },
-  'grease-nipple': {
-    make: (rng) => {
-      const thread = pick(rng, ['M6', 'M8 x 1', 'M10 x 1', '1/8 BSP']);
-      const shape = pick(rng, ['straight', '45 degree', '90 degree']);
-      return { label: `${thread}, ${shape}`, specs: { Thread: thread, Shape: shape } };
-    },
-    price: [80, 400],
-    notes: [],
-  },
-  clamp: {
-    make: (rng) => {
-      const from = step(rng, 10, 80, 2);
-      const to = from + pick(rng, [6, 10, 16]);
-      return {
-        label: `${from}-${to} mm`,
-        specs: { Range: `${from}-${to} mm`, 'Band width': mm(pick(rng, [9, 12])) },
-      };
-    },
-    price: [80, 600],
-    notes: [],
-  },
-  mount: {
-    make: (rng) => {
-      const shore = pick(rng, [45, 55, 65]);
-      return {
-        label: `Shore ${shore}A`,
-        specs: { Hardness: `Shore ${shore}A`, Thread: pick(rng, ['M10', 'M12']) },
-      };
-    },
-    price: [2500, 9000],
-    notes: [],
-  },
+    'Band width': mm(9, 12),
+  }),
+  mount: kind([2500, 9000], [], {
+    Hardness: oneOf(['Shore 45A', 'Shore 55A', 'Shore 65A']),
+    Thread: oneOf(['M10', 'M12']),
+  }),
 } satisfies Record<string, Kind>;
+
+export type SpecKind = keyof typeof KINDS;
 
 /**
  * The kinds with a drawing in public/drawings, by file name. Kinds are only listed when the drawing

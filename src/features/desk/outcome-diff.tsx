@@ -6,8 +6,9 @@ import { cn } from '@/lib/utils';
 /** The answers of one machine and serial by status, before and after the staged fixes. */
 export function OutcomeDiff({ sample }: { sample: SampleView }) {
   const { before, after, machine, serialText } = sample;
-  if (!before || !after)
+  if (!before || !after) {
     return <p className="text-sm">This machine record is gone after these fixes.</p>;
+  }
   return (
     <table className="w-full max-w-sm text-sm tabular-nums">
       <caption className="pb-1.5 text-left text-sm">

@@ -181,8 +181,9 @@ describe('detect', () => {
     const same = edit(tiny(), (d) => d.fitment.push(row('r20', 'x1', 'a1b', 'p1', 10000, 14999)));
     expect(analyse(same).issuesById.get('dup.a1.a1b')?.impact).toBe(7);
     const fuller = edit(tiny(), (d) => {
-      for (let k = 0; k < 9; k += 1)
+      for (let k = 0; k < 9; k += 1) {
         d.fitment.push(row(`r2${k}`, 'x14', 'a1b', 'p5', 10000 + k * 1000, 10999 + k * 1000));
+      }
     });
     const options = fixOptions(analyse(fuller), 'dup.a1.a1b');
     expect(options?.kind === 'duplicate-model' && options.suggestedKeepId).toBe('a1b');
@@ -681,8 +682,9 @@ describe('fixes', () => {
       { aliasId: 'a1', modelId: 'a1c' },
       { aliasId: 'a1b', modelId: 'a1c' },
     ]);
-    for (const id of ['a1', 'a1b', 'a1c'])
+    for (const id of ['a1', 'a1b', 'a1c']) {
       expect(brief(answers(fixed, id, 12000).get('x14'))).toBe('fits/in-range');
+    }
   });
 
   test('distinct makes each record stand alone: its empty positions become Unknown, not absent', () => {
@@ -869,7 +871,7 @@ describe('fixOptions', () => {
   });
 
   test('the chain shown is the longest one into the bad link, whatever the link order', () => {
-    const ds = edit(tiny(), (d) => d.supersessions.reverse());
+    const ds = edit(tiny(), (d) => d.supersessions.toReversed());
     expect(analyse(ds).issuesById.get('bc.x9')?.chain).toEqual(['x2', 'x9']);
   });
 

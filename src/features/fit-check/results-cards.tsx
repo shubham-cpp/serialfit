@@ -16,8 +16,6 @@ export function ResultsCards({ answers, label }: ResultsCardsProps) {
         (group.items.length === 1 ? 76 : 44 + group.items.length * 65) + group.issueIds.length * 60,
     );
   return (
-    // Safari drops the list role when list-style is none.
-    // eslint-disable-next-line jsx-a11y/no-redundant-roles
     <ul
       ref={startRef}
       role="list"

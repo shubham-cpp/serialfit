@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import { CircleCheckIcon, Redo2Icon, TriangleAlertIcon, Undo2Icon, XIcon } from 'lucide-react';
 import type { ReactNode, Ref } from 'react';
 import type { FixesResponse, IssueView, OutcomeView, SampleView } from '@/api-client/types';
@@ -10,6 +9,7 @@ import { linkClass } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 import { FitCheckLink } from './fit-check-link';
 import { issueTitle } from './issue-card';
+import { IssueLink } from './issue-link';
 import { limitText } from './session';
 import type { Preview } from './use-preview';
 
@@ -76,7 +76,7 @@ export function StagedTray({
           ref={titleRef}
           id="staged-title"
           tabIndex={-1}
-          className="text-heading whitespace-nowrap tabular-nums outline-none"
+          className="text-heading whitespace-nowrap tabular-nums"
         >
           Staged fixes{staged.length > 0 ? ` (${staged.length})` : ''}
         </h2>
@@ -166,7 +166,7 @@ function HistoryButton({ label, keys, enabled, onPress, children }: HistoryButto
     <Button
       variant="outline"
       // Narrow, so that a count in the heading does not push them to a new line.
-      className="gap-1 px-1.5 aria-disabled:opacity-50"
+      className="gap-1! px-1.5! aria-disabled:opacity-50"
       aria-disabled={!enabled}
       aria-keyshortcuts={keys}
       onClick={() => {
@@ -196,15 +196,12 @@ function StagedFix({ fix, issue, decision, settled, error, onRemove }: StagedFix
         <p className="font-medium">
           <DataText>{decision}</DataText>
         </p>
-        <Link
-          to="/desk"
-          search={(current: object) => ({ ...current, issue: fix.issueId })}
-          resetScroll={false}
-          preload={false}
-          className={cn(linkClass, 'font-normal max-lg:inline-block max-lg:py-1')}
+        <IssueLink
+          issueId={fix.issueId}
+          className={cn(linkClass, 'font-normal! max-lg:inline-block max-lg:py-1')}
         >
           {title}
-        </Link>
+        </IssueLink>
         {issue?.machine && issue.positionName ? (
           <p className="text-muted-foreground">{issue.machine}</p>
         ) : null}

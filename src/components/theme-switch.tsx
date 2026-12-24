@@ -11,12 +11,13 @@ export function ThemeSwitch() {
       <span className="sr-only">Dark theme</span>
       <input
         type="checkbox"
+        // oxlint-disable-next-line jsx-a11y/role-has-required-aria-props -- `checked` says it
         role="switch"
         checked={dark}
         onChange={(event) => {
           setTheme(event.target.checked ? 'dark' : 'light');
         }}
-        className="h-7 w-13 cursor-pointer appearance-none rounded-full border border-input bg-secondary transition-colors before:absolute before:top-1/2 before:left-[3px] before:size-5.5 before:-translate-y-1/2 before:rounded-full before:bg-card before:shadow-control before:transition-transform before:duration-250 before:ease-settle checked:before:translate-x-6 checked:before:bg-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring forced-colors:before:bg-[ButtonText]"
+        className="h-7 w-13 cursor-pointer appearance-none rounded-full border border-input bg-secondary transition-colors before:absolute before:top-1/2 before:left-[3px] before:size-5.5 before:-translate-y-1/2 before:rounded-full before:bg-card before:shadow-control before:transition-transform before:duration-250 before:ease-settle checked:before:translate-x-6 checked:before:bg-foreground forced-colors:before:bg-[ButtonText]"
       />
       <SunIcon
         aria-hidden="true"

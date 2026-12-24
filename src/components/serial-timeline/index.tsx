@@ -108,6 +108,7 @@ export function SerialTimeline({
             <div key={record.modelId} className="space-y-1">
               {several ? <p className="font-medium">{record.machine}</p> : null}
               {lanes.map((lane, index) => (
+                // oxlint-disable-next-line react/no-array-index-key -- a lane is only a place
                 <div key={index}>
                   {/* The labels have a line of their own: no pattern or marker crosses them. */}
                   <div className="relative h-4 leading-4">
@@ -142,10 +143,10 @@ export function SerialTimeline({
                       <div key={row.id} className="absolute inset-y-0 px-px" style={place(row)}>
                         <div
                           className={cn(
-                            'h-full rounded-sm border',
+                            'h-full rounded-sm',
                             row.partId === highlighted
                               ? 'border-2 border-brand bg-brand-soft'
-                              : 'border-input bg-card',
+                              : 'border border-input bg-card',
                           )}
                         />
                       </div>

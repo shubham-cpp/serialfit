@@ -28,7 +28,7 @@ const DeskRoute = DeskRouteImport.update({
   id: '/desk',
   path: '/desk',
   getParentRoute: () => rootRouteImport,
-} as any).lazy(() => import('./routes/desk.lazy').then((d) => d.Route))
+} as any)
 const PartsPartIdRoute = PartsPartIdRouteImport.update({
   id: '/parts/$partId',
   path: '/parts/$partId',

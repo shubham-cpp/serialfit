@@ -9,7 +9,6 @@ const meta = {
   component: IssueList,
   args: {
     issues: issuesResponse.issues,
-    kind: null,
     openId: gapIssues[1].id,
     stagedIds: new Set(gapIssues.slice(0, 1).map((issue) => issue.id)),
     selectedIds: new Set<string>(),

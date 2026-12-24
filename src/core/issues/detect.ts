@@ -14,12 +14,12 @@ import {
 import type { ChainCause, Dataset, FitmentRow, Issue, Span } from '../types.ts';
 import { chainId, duplicateId, gapId, overlapId } from './ids.ts';
 
-const sortedUnique = (ids: Iterable<string>) => [...new Set(ids)].sort(byText);
+const sortedUnique = (ids: Iterable<string>) => [...new Set(ids)].toSorted(byText);
 
 /** True when `spans` together cover every serial of `span`. */
 function coveredBy(span: Span, spans: Span[]): boolean {
   let next = span.from;
-  for (const s of [...spans].sort((a, b) => a.from - b.from)) {
+  for (const s of spans.toSorted((a, b) => a.from - b.from)) {
     if (s.from > next) break;
     next = Math.max(next, s.to + 1);
     if (next > span.to) return true;
@@ -88,7 +88,7 @@ export function detectIssues(ds: Dataset, index: Index): Issue[] {
     const where = (positionId: string) => `${name}, ${positionName(positionId)}`;
 
     for (const positionId of sortedUnique([...model.positionIds, ...slots.keys()])) {
-      const rows = (slots.get(positionId) ?? []).sort(
+      const rows = (slots.get(positionId) ?? []).toSorted(
         (a, b) => a.serialFrom - b.serialFrom || byText(a.id, b.id),
       );
       rows.forEach((a, i) => {
@@ -126,12 +126,13 @@ export function detectIssues(ds: Dataset, index: Index): Issue[] {
         ...ds.noPart
           .filter((n) => group.includes(n.modelId) && n.positionId === positionId)
           .map(rangeOf),
-      ].sort((a, b) => a.from - b.from);
+      ].toSorted((a, b) => a.from - b.from);
       const gaps: Span[] = [];
       let next = model.serialFrom;
       for (const span of covered) {
-        if (span.from > next && next <= model.serialTo)
+        if (span.from > next && next <= model.serialTo) {
           gaps.push({ from: next, to: Math.min(span.from - 1, model.serialTo) });
+        }
         next = Math.max(next, span.to + 1);
       }
       if (next <= model.serialTo) gaps.push({ from: next, to: model.serialTo });
@@ -157,7 +158,7 @@ export function detectIssues(ds: Dataset, index: Index): Issue[] {
   }
 
   issues.push(...chainIssues(index, partNumber));
-  return issues.sort(
+  return issues.toSorted(
     (a, b) =>
       b.impact - a.impact ||
       (a.modelId === null ? 1 : 0) - (b.modelId === null ? 1 : 0) ||
@@ -185,8 +186,9 @@ function chainIssues(index: Index, partNumber: (id: string) => string): Issue[] 
     sortedUnique(rowsOfPart(index, partId).map((r) => groupOf(index, r.modelId)[0] ?? ''));
   /** Every place the part has on a machine is one answer. */
   const addUnknown = (to: Set<string>, modelId: string, partId: string) => {
-    for (const r of rowsOfPart(index, partId))
+    for (const r of rowsOfPart(index, partId)) {
       if (groupOf(index, r.modelId)[0] === modelId) to.add(`${modelId}|${partId}|${r.positionId}`);
+    }
   };
   const broken = new Map<string, Broken>();
   const entry = (linkFrom: string, cause: ChainCause, chain: string[]) => {
@@ -206,14 +208,10 @@ function chainIssues(index: Index, partNumber: (id: string) => string): Issue[] 
       continue;
     }
     // A valid chain: the final part must fit where the replaced part sits.
-    const final = walk.chain[walk.chain.length - 1] ?? partId;
+    const final = walk.chain.at(-1) ?? partId;
     for (const modelId of machinesOf(partId)) {
       if (!finalFits(index, modelId, partId, final)) {
-        const found = entry(
-          walk.chain[walk.chain.length - 2] ?? partId,
-          'final-does-not-fit',
-          walk.chain,
-        );
+        const found = entry(walk.chain.at(-2) ?? partId, 'final-does-not-fit', walk.chain);
         found.affected.add(partId);
         addUnknown(found.unknown, modelId, partId);
       }
@@ -222,15 +220,16 @@ function chainIssues(index: Index, partNumber: (id: string) => string): Issue[] 
 
   return [...broken].map(([linkFrom, { cause, affected, unknown, chain }]): Issue => {
     const target = index.links.get(linkFrom) ?? '';
+    // SAFETY: addUnknown joins exactly three ids.
     const places = [...unknown]
       .map((p) => p.split('|') as [string, string, string])
-      .sort((a, b) => byText(a[0], b[0]) || byText(a[1], b[1]));
+      .toSorted((a, b) => byText(a[0], b[0]) || byText(a[1], b[1]));
     const modelIds = sortedUnique(places.map(([m]) => m));
     const [first] = places;
     const firstRow = first
       ? rowsOfPart(index, first[1])
           .filter((r) => groupOf(index, first[0]).includes(r.modelId))
-          .sort((a, b) => a.serialFrom - b.serialFrom)[0]
+          .toSorted((a, b) => a.serialFrom - b.serialFrom)[0]
       : undefined;
     const summary =
       cause === 'missing-target'
@@ -260,8 +259,9 @@ function chainIssues(index: Index, partNumber: (id: string) => string): Issue[] 
 function loopOf(links: ReadonlyMap<string, string>, linkFrom: string): string[] {
   const start = links.get(linkFrom) ?? linkFrom;
   const loop = [start];
-  for (let id = links.get(start); id !== undefined && id !== start; id = links.get(id))
+  for (let id = links.get(start); id !== undefined && id !== start; id = links.get(id)) {
     loop.push(id);
+  }
   return loop;
 }
 

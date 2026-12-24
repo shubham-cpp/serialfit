@@ -182,7 +182,7 @@ export function fixOptions(analysed: Analysed, issueId: string): FixOptions | nu
               // The same size first: only that can take its place without a second look.
               ...usable
                 .filter((p) => p.replaces !== linkFrom)
-                .sort((a, b) => differs(a.specs).length - differs(b.specs).length)
+                .toSorted((a, b) => differs(a.specs).length - differs(b.specs).length)
                 .map((p) => ({ p, why: 'same-component' as const })),
             ]
               .slice(0, MAX_CANDIDATES)
@@ -224,11 +224,11 @@ export function fixOptions(analysed: Analysed, issueId: string): FixOptions | nu
         rowsOfModel(index, modelId)
           .filter((r) => r.positionId === positionId)
           .map((r) => `${r.partId}:${r.serialFrom}-${r.serialTo}`)
-          .sort()
+          .toSorted()
           .join(',');
       const positionIds = [
         ...new Set(issue.modelIds.flatMap((id) => rowsOfModel(index, id).map((r) => r.positionId))),
-      ].sort();
+      ].toSorted();
       const split = positionIds
         .filter((p) => new Set(issue.modelIds.map((id) => signature(id, p))).size > 1)
         .map((positionId) => ({

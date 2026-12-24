@@ -22,6 +22,7 @@ export type GeneratedData = { dataset: Dataset; plantedIssues: PlantedIssue[] };
 
 /** Parts on offer per set of positions: a model picks one per serial range from the pool. */
 const POOL_SIZE = 5;
+// SAFETY: the table is a Record<Family, …>.
 const FAMILIES = Object.keys(COMPONENT_TEMPLATES) as Family[];
 
 /** The dataset every visitor starts from: clean data plus a fixed set of planted problems. */
@@ -81,7 +82,7 @@ export function generateCleanDataset(seed = DEFAULT_SEED): DatasetDraft {
       const places = Array.from({ length: POOL_SIZE }, (_, i) => i);
       const chosen = (isDemo ? places : shuffle(rng, places))
         .slice(0, breaks.length + 1)
-        .sort((a, b) => a - b);
+        .toSorted((a, b) => a - b);
       const starts = [seedModel.serialFrom, ...breaks];
       for (const { id: positionId } of set) {
         positionIds.push(positionId);
@@ -151,12 +152,13 @@ function rangeCount(rng: Rng): number {
 /** Serial breaks on whole thousands, each range at least 3000 serials long. */
 function pickBreaks(rng: Rng, from: number, to: number, count: number): number[] {
   const candidates: number[] = [];
-  for (let b = Math.ceil((from + 3000) / 1000) * 1000; b <= to + 1 - 3000; b += 1000)
+  for (let b = Math.ceil((from + 3000) / 1000) * 1000; b <= to + 1 - 3000; b += 1000) {
     candidates.push(b);
+  }
   const chosen: number[] = [];
   for (const b of shuffle(rng, candidates)) {
     if (chosen.length === count) break;
     if (chosen.every((c) => Math.abs(c - b) >= 3000)) chosen.push(b);
   }
-  return chosen.sort((a, b) => a - b);
+  return chosen.toSorted((a, b) => a - b);
 }

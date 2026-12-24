@@ -63,7 +63,7 @@ describe('applying the suggested fixes', () => {
 
   test('fixing every issue leaves a clean dataset, in any order', () => {
     expect(applied(fixes).issues).toEqual([]);
-    expect(applied([...fixes].reverse()).issues).toEqual([]);
+    expect(applied([...fixes].toReversed()).issues).toEqual([]);
   });
 
   test('never changes the base dataset', () => {

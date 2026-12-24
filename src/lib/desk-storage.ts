@@ -71,7 +71,7 @@ export function onSessionStored(listener: (session: DeskSession) => void): () =>
     // The key is null when the other tab cleared all of the storage.
     if (event.key !== STORAGE_KEY && event.key !== null) return;
     if (event.newValue === null) {
-      for (const listener of clearListeners) listener();
+      for (const clear of clearListeners) clear();
       return;
     }
     const session = readSession();
@@ -90,7 +90,7 @@ export function clearSession() {
   } catch {
     // Blocked: nothing was stored either.
   }
-  for (const listener of clearListeners) listener();
+  for (const clear of clearListeners) clear();
 }
 
 /** Calls `listener` on every `clearSession`, in this tab or another. Returns the unsubscribe function. */

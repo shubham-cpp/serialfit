@@ -38,7 +38,7 @@ export default async function FitCheckPage({ searchParams }: Props) {
 - The heading and the form are sent at once. The results follow in the same response when they are ready.
 - `FitResults` is a Server Component. It reads the sandbox cookie with `cookies()` and calls `resolveFit` from `src/core` directly, with no HTTP request to our own API. Reading the cookie also makes the page dynamic, which is right here.
 - `parseFitSearch` and the core have no browser code, so both move as they are.
-- The picker, the search box, the filters and the virtualized list stay Client Components.
+- The picker, the search box, the filters and the virtual list stay Client Components.
 
 ## What would change in the state
 

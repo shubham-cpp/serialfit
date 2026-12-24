@@ -198,23 +198,22 @@ export function createApp(options: AppOptions) {
     next();
   });
 
-  app.use('/api', (req, res, next) => {
+  app.use('/api', async (req, res, next) => {
     res.setHeader('Cache-Control', 'private, no-store');
-    if (options.latencyMs === 0 || req.path === '/healthz') {
-      next();
-      return;
-    }
-    sleep(options.latencyMs).then(() => {
+    if (options.latencyMs > 0 && req.path !== '/healthz') {
+      await sleep(options.latencyMs);
       // The client gave up while we waited (e.g. a newer search): do no work for it.
-      if (!res.closed) next();
-    }, next);
+      if (res.closed) return;
+    }
+    next();
   });
   // CSRF: another site must not change a visitor's sandbox. Browsers send Sec-Fetch-Site; requests
   // without it (curl, old browsers) still need a JSON body, which a cross-site form cannot send.
   app.use('/api', (req, _res, next) => {
     const site = req.get('sec-fetch-site') ?? 'same-origin';
-    if (req.method !== 'GET' && req.method !== 'HEAD' && site !== 'same-origin')
+    if (req.method !== 'GET' && req.method !== 'HEAD' && site !== 'same-origin') {
       throw fail(403, 'forbidden', 'This request came from another site.');
+    }
     next();
   });
   app.use('/api', express.json({ limit: '8kb' }));
@@ -240,12 +239,13 @@ export function createApp(options: AppOptions) {
     res.removeHeader('Set-Cookie');
     if (text === '') res.clearCookie(COOKIE_NAME, attributes);
     // `encodeFixes` text needs no escaping; String keeps it byte for byte.
-    else
+    else {
       res.cookie(COOKIE_NAME, text, {
         ...attributes,
         maxAge: 30 * 24 * 3600 * 1000,
         encode: String,
       });
+    }
   };
 
   const modelOf = (sandbox: Sandbox, modelId: string) => {
@@ -305,12 +305,14 @@ export function createApp(options: AppOptions) {
       items.sort(query.order === 'desc' ? (a, b) => by(b, a) : by);
     } else if (query.order === 'desc') items.reverse();
 
-    // The facet counts what each category would show with the other filters kept.
+    // The facet counts the answers each category would show with the other filters kept. A position
+    // with no part is not an answer.
     const byCategory = new Map<string | null, number>();
     for (const item of all) {
       if (!byCategory.has(item.categoryId)) byCategory.set(item.categoryId, 0);
-      if (inText(item) && inStatus(item))
+      if (item.partId !== null && inText(item) && inStatus(item)) {
         byCategory.set(item.categoryId, (byCategory.get(item.categoryId) ?? 0) + 1);
+      }
     }
     res.json({
       model: modelView(analysed, model),
@@ -332,8 +334,9 @@ export function createApp(options: AppOptions) {
     const query = parse(PartQuery, queryOf(req));
     const sandbox = sandboxOf(req, res);
     const { analysed } = sandbox;
-    if (!analysed.index.parts.has(partId))
+    if (!analysed.index.parts.has(partId)) {
       throw fail(404, 'unknown-part', 'This part is not in the catalogue.');
+    }
     const { model, serial } = serialOf(sandbox, query.model, query.serial);
     const result = resolvePart(analysed, partId, model.id, serial, query.position ?? null);
     if (!result.ok) throw fail(400, result.error.code, result.error.message);
@@ -370,15 +373,16 @@ export function createApp(options: AppOptions) {
   app.get('/api/issues/:id', (req, res) => {
     const issueId = parse(IdParam, req.params).id;
     const { analysed } = sandboxOf(req, res);
-    const options = fixOptions(analysed, issueId);
-    if (!options)
+    const found = fixOptions(analysed, issueId);
+    if (!found) {
       throw fail(404, 'issue-not-found', 'This issue no longer exists. It may be fixed already.');
-    const { modelId, positionId } = options.issue;
+    }
+    const { modelId, positionId } = found.issue;
     const timeline =
       modelId !== null && positionId !== null
         ? positionTimeline(analysed, modelId, positionId)
         : null;
-    res.json(issueDetail(analysed, options, timeline) satisfies IssueResponse);
+    res.json(issueDetail(analysed, found, timeline) satisfies IssueResponse);
   });
 
   /** Saves or previews a list of fixes on top of the visitor's saved fixes. */
@@ -436,6 +440,7 @@ export function createApp(options: AppOptions) {
     if (known.status >= 500) {
       options.log(
         JSON.stringify({
+          // SAFETY: the first middleware sets it.
           requestId: res.locals.requestId as string,
           path: logPath(req),
           error: err instanceof Error ? err.message : String(err),
@@ -455,6 +460,7 @@ export function createApp(options: AppOptions) {
 /** Express and the body parser put a 4xx status on errors the request caused. */
 function isClientError(err: unknown): boolean {
   if (typeof err !== 'object' || err === null) return false;
+  // SAFETY: any object may be asked for a property.
   const { status, statusCode } = err as { status?: unknown; statusCode?: unknown };
   return (
     err instanceof URIError ||
@@ -469,8 +475,9 @@ function isClientError(err: unknown): boolean {
 function toHttpError(err: unknown): HttpError {
   if (err instanceof HttpError) return err;
   const type = typeof err === 'object' && err !== null && 'type' in err ? err.type : null;
-  if (type === 'entity.parse.failed')
+  if (type === 'entity.parse.failed') {
     return fail(400, 'bad-json', 'The request body is not valid JSON.');
+  }
   if (type === 'entity.too.large') return fail(413, 'too-large', 'The request body is too large.');
   if (isClientError(err)) return fail(400, 'invalid', RELOAD);
   return fail(500, 'internal', 'Something went wrong. Please try again.');

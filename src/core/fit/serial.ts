@@ -48,9 +48,10 @@ export function checkSpan(model: SerialFormat, serial: number): SerialResult {
 /** Accepts `BFB-31000`, `bfb31000`, `BFB 31000` or `31000` for a model with prefix `BFB`. */
 export function parseSerial(model: SerialFormat, input: string): SerialResult {
   const span = { from: model.serialFrom, to: model.serialTo };
-  const compact = input.trim().toUpperCase().replace(/[\s-]/g, '');
-  if (compact === '')
+  const compact = input.trim().toUpperCase().replaceAll(/[\s-]/g, '');
+  if (compact === '') {
     return { ok: false, error: { code: 'empty', message: 'Enter a serial number.', span } };
+  }
   const match = /^([A-Z]*)(\d{1,7})$/.exec(compact);
   if (!match) return checkSpan(model, Number.NaN);
   const [, prefix = '', digits = ''] = match;

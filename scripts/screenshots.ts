@@ -38,8 +38,9 @@ async function shoot(page: Page, name: string, last?: Locator) {
 
 async function stageDemoFixes(page: Page) {
   await page.goto('/desk?kind=gap');
-  for (const position of ['Brake pad (front left)', 'Brake pad (front right)', 'Brake disc'])
+  for (const position of ['Brake pad (front left)', 'Brake pad (front right)', 'Brake disc']) {
     await page.getByRole('checkbox', { name: `Brannvik Varde 25, ${position}` }).check();
+  }
   await page.getByLabel('Fix for 3 problems').selectOption('The later part already fits');
   await page.getByRole('button', { name: 'Stage 3 fixes' }).click();
   await page.getByText('6 answers will change. Closes 3 problems.').waitFor();

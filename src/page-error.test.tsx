@@ -6,7 +6,7 @@ import { mockApi } from '@/test/mock-api';
 import { renderApp } from '@/test/render-app';
 
 // A new version went live and the old file is gone: the import fails.
-jest.mock('@/routes/desk.lazy', () => {
+jest.mock('@/features/desk/desk-app', () => {
   throw new TypeError('Failed to fetch dynamically imported module');
 });
 

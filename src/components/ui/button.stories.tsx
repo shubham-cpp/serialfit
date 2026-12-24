@@ -9,9 +9,9 @@ const meta = {
   argTypes: {
     variant: {
       control: 'select',
-      options: ['default', 'outline', 'secondary', 'ghost', 'destructive', 'link'],
+      options: ['default', 'outline', 'ghost', 'link'],
     },
-    size: { control: 'select', options: ['default', 'xs', 'sm', 'lg'] },
+    size: { control: 'select', options: ['default', 'lg', 'icon', 'text'] },
   },
 } satisfies Meta<typeof Button>;
 
@@ -22,13 +22,11 @@ export const Primary: Story = {};
 
 export const Outline: Story = { args: { variant: 'outline', children: 'Undo' } };
 
-export const Destructive: Story = { args: { variant: 'destructive', children: 'Reset demo data' } };
-
 export const WithIcon: Story = {
   args: {
     children: (
       <>
-        <PlusIcon aria-hidden="true" data-icon="inline-start" />
+        <PlusIcon aria-hidden="true" />
         Stage fix
       </>
     ),

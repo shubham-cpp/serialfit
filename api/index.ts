@@ -9,6 +9,7 @@ export default createApp({
   latencyMs: 0,
   secureCookie: true,
   log: (line) => {
+    // oxlint-disable-next-line no-console -- Vercel keeps the log from here
     console.log(line);
   },
 });

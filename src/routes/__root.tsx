@@ -40,7 +40,7 @@ export const Route = createRootRouteWithContext<RouterContext>()({
 
 // The current page has a filled pill and darker text. Forced colours drop both, so it is underlined.
 const navLinkClass =
-  'block rounded-full px-2.5 py-1.5 sm:px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:py-3 aria-[current=page]:bg-secondary aria-[current=page]:text-foreground forced-colors:aria-[current=page]:underline';
+  'block rounded-full px-2.5 py-1.5 sm:px-3 text-sm font-medium whitespace-nowrap text-muted-foreground transition-colors hover:text-foreground max-lg:py-3 aria-[current=page]:bg-secondary aria-[current=page]:text-foreground forced-colors:aria-[current=page]:underline';
 
 function skipToMain(event: MouseEvent<HTMLAnchorElement>) {
   // Move focus without changing the URL, so the router does not see a new location.
@@ -145,7 +145,7 @@ function RootLayout() {
         </div>
       </header>
       {/* Bare on purpose: each page sets its own width, so the desk can use the full screen. */}
-      <main id="main" tabIndex={-1} className="flex flex-1 flex-col outline-none">
+      <main id="main" tabIndex={-1} className="flex flex-1 flex-col">
         <Outlet />
       </main>
       <footer className="border-t">

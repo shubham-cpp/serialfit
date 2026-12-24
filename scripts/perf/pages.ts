@@ -71,7 +71,8 @@ await withServer(PORT, async (url) => {
     }
     const score = (id: string) =>
       Math.round(median(reports.map((r) => r.categories[id]?.score ?? 0)) * 100);
-    const value = (id: string) => median(reports.map((r) => r.audits[id]?.numericValue ?? NaN));
+    const value = (id: string) =>
+      median(reports.map((r) => r.audits[id]?.numericValue ?? Number.NaN));
     table[name] = {
       performance: score('performance'),
       accessibility: score('accessibility'),

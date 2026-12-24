@@ -8,6 +8,7 @@ Vite builds the app. Babel runs in the tests, and in development for the hot rel
 | Tests                  | Jest 30 with `babel-jest`           | `jest.config.js`, `babel.config.json`        |
 | Server and API         | Node 24, which strips the types     | none: `node server/local.ts`                 |
 | Types                  | `tsc -b`, which writes no code      | `tsconfig.*.json`, one for each kind of code |
+| Lint, format           | Oxlint and Oxfmt (Oxc, in Rust)     | `oxlint.config.ts`, `oxfmt.config.ts`        |
 | Bundle budgets         | `size-limit` on Vite's own manifest | `.size-limit.js`                             |
 
 No step above checks types except `tsc`. The others only remove them, so `pnpm typecheck` is a check of its own in CI.

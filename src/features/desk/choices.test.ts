@@ -89,9 +89,11 @@ describe('fixFor', () => {
   });
 
   it('every bulk action of a kind is a fix for that kind', () => {
-    for (const detail of [gapDetail, overlapDetail, chainDetail, twinDetail])
-      for (const { action } of BULK_ACTIONS[detail.kind])
+    for (const detail of [gapDetail, overlapDetail, chainDetail, twinDetail]) {
+      for (const { action } of BULK_ACTIONS[detail.kind]) {
         expect(fixFor(detail, action)).not.toBeNull();
+      }
+    }
   });
 });
 

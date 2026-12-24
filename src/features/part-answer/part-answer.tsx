@@ -40,7 +40,7 @@ function evidenceFacts({ answer, model }: PartResponse): (readonly [string, Reac
   const { ranges, otherRecord, noPart, interchangeable } = answer.evidence;
   const facts: (readonly [string, ReactNode])[] = [];
   if (answer.positionName !== null) facts.push(['Position', answer.positionName]);
-  if (ranges.length > 0)
+  if (ranges.length > 0) {
     facts.push([
       'Recorded for',
       ranges.map((range) => (
@@ -49,14 +49,17 @@ function evidenceFacts({ answer, model }: PartResponse): (readonly [string, Reac
         </span>
       )),
     ]);
+  }
   if (otherRecord) facts.push(['Listed on', otherRecord.machine]);
-  if (noPart)
+  if (noPart) {
     facts.push(['No part for', <DataText key="no-part">{formatSpan(model, noPart)}</DataText>]);
-  if (interchangeable)
+  }
+  if (interchangeable) {
     facts.push([
       'Either part for',
       <DataText key="either">{formatSpan(model, interchangeable)}</DataText>,
     ]);
+  }
   return facts;
 }
 
@@ -144,7 +147,7 @@ export function PartAnswer({ data }: { data: PartResponse }) {
             <Facts facts={evidenceFacts(data)} />
             {unknown ? (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                <Button size="lg" className="px-4" onClick={goToLookup}>
+                <Button size="lg" onClick={goToLookup}>
                   Ask for a look-up
                 </Button>
                 {issueId === null ? null : <DeskLink issueId={issueId} about={part.partNumber} />}

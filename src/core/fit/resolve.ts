@@ -85,8 +85,8 @@ export function resolveFit(analysed: Analysed, modelId: string, serial: number):
     (issuesByPlace.get(placeKey(model.id, positionId)) ?? []).filter(
       (i) => i.kind === kind && covers(i.span, serial),
     );
-  const duplicatesOf = (modelId: string) =>
-    (issuesByModel.get(modelId) ?? []).filter((i) => i.kind === 'duplicate-model');
+  const duplicatesOf = (id: string) =>
+    (issuesByModel.get(id) ?? []).filter((i) => i.kind === 'duplicate-model');
 
   const answers = [...byPlace.values()].flatMap((rows): FitAnswer[] => {
     const [first] = rows;
@@ -121,17 +121,19 @@ export function resolveFit(analysed: Analysed, modelId: string, serial: number):
     if (covering) {
       const conflict = issueAt('overlap', positionId).find((i) => i.partIds.includes(partId));
       if (conflict) return answer('unknown', 'conflict', { issueId: conflict.id });
-      if (walk.brokenAt !== null)
+      if (walk.brokenAt !== null) {
         return answer('unknown', 'broken-chain', { issueId: chainId(walk.brokenAt) });
+      }
       if (walk.chain.length > 1) {
-        const linkFrom = walk.chain[walk.chain.length - 2] ?? partId;
+        const linkFrom = walk.chain.at(-2) ?? partId;
         const bad = issuesById.get(chainId(linkFrom));
         if (
           bad?.cause === 'final-does-not-fit' &&
           bad.partIds.includes(partId) &&
           bad.modelIds.includes(group[0] ?? '')
-        )
+        ) {
           return answer('unknown', 'broken-chain', { issueId: bad.id });
+        }
         return answer('replaced', 'superseded');
       }
       const confirmed = ds.interchangeable.find(
@@ -153,8 +155,9 @@ export function resolveFit(analysed: Analysed, modelId: string, serial: number):
     }
 
     const gap = issueAt('gap', positionId)[0];
-    if (gap && rows.some((r) => gap.fitmentIds.includes(r.id)))
+    if (gap && rows.some((r) => gap.fitmentIds.includes(r.id))) {
       return answer('unknown', 'gap', { issueId: gap.id });
+    }
     const noPart = ds.noPart.find(
       (n) => group.includes(n.modelId) && n.positionId === positionId && covers(rangeOf(n), serial),
     );
@@ -196,7 +199,7 @@ const PLACE_ORDER: FitAnswer['status'][] = ['unknown', 'replaced', 'fits', 'no-f
 /** The part's own answer among `answers`, or the one it takes from a part that leads to it. */
 function answerOf(partId: string, answers: readonly FitAnswer[]) {
   const best = (found: readonly FitAnswer[], order: readonly FitAnswer['status'][]) =>
-    [...found].sort((a, b) => order.indexOf(a.status) - order.indexOf(b.status))[0];
+    found.toSorted((a, b) => order.indexOf(a.status) - order.indexOf(b.status))[0];
   const own = best(
     answers.filter((a) => a.partId === partId),
     PLACE_ORDER,
@@ -275,14 +278,14 @@ export function positionTimeline(
     (issuesByPlace.get(placeKey(model.id, positionId)) ?? [])
       .filter((i) => i.kind === kind)
       .flatMap((i) => (i.span ? [{ ...i.span, issueId: i.id }] : []))
-      .sort((a, b) => a.from - b.from);
+      .toSorted((a, b) => a.from - b.from);
   const mine = <T extends Readonly<{ modelId: string; positionId: string }>>(list: readonly T[]) =>
     list.filter((x) => group.includes(x.modelId) && x.positionId === positionId);
   return {
     modelId: model.id,
     positionId,
     span: { from: model.serialFrom, to: model.serialTo },
-    rows: mine(ds.fitment).sort((a, b) => a.serialFrom - b.serialFrom),
+    rows: mine(ds.fitment).toSorted((a, b) => a.serialFrom - b.serialFrom),
     overlaps: zones('overlap'),
     gaps: zones('gap'),
     noPart: mine(ds.noPart).map(rangeOf),

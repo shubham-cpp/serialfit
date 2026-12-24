@@ -21,6 +21,7 @@ app.disable('x-powered-by');
 app.use(compression());
 
 if (production) {
+  // SAFETY: our own file.
   const vercel = JSON.parse(readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')) as {
     headers: { source: string; headers: { key: string; value: string }[] }[];
   };
@@ -29,8 +30,9 @@ if (production) {
   // The same DSN the app was built with.
   const dsn = process.env.VITE_SENTRY_DSN;
   // Made once: a DSN that is not a URL stops the start, not every request.
-  for (const header of headers)
+  for (const header of headers) {
     if (header.key === 'Content-Security-Policy') header.value = allowSentry(header.value, dsn);
+  }
   app.use((_req, res, next) => {
     for (const { key, value } of headers) res.setHeader(key, value);
     next();
@@ -71,7 +73,7 @@ const server = app.listen(port, host, (error) => {
 });
 
 // Finish open requests, then exit. A container needs this: as PID 1, Node ignores these signals.
-for (const signal of ['SIGTERM', 'SIGINT'])
+for (const signal of ['SIGTERM', 'SIGINT']) {
   process.once(signal, () => {
     server.close(() => process.exit(0));
     // Browsers open spare connections that never send a request; do not wait for those.
@@ -79,3 +81,4 @@ for (const signal of ['SIGTERM', 'SIGINT'])
       server.closeAllConnections();
     }, 3000);
   });
+}

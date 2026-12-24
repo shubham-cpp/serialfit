@@ -51,6 +51,7 @@ export function LookupForm({ partId, modelId, serial, serialText }: LookupFormPr
   // An error that no field can show: no connection, or a problem with the part or machine.
   const shownByField =
     lookup.error instanceof ApiError &&
+    // SAFETY: checked on the line above; the closure loses it.
     FIELDS.some((field) => (lookup.error as ApiError).fields?.[field] !== undefined);
   const formError = lookup.error && !shownByField ? lookup.error.message : null;
 
@@ -97,7 +98,7 @@ export function LookupForm({ partId, modelId, serial, serialText }: LookupFormPr
 
   return (
     <section aria-labelledby={LOOKUP_TITLE_ID} className="space-y-3 surface p-4 sm:p-5">
-      <h2 ref={titleRef} id={LOOKUP_TITLE_ID} tabIndex={-1} className="text-heading outline-none">
+      <h2 ref={titleRef} id={LOOKUP_TITLE_ID} tabIndex={-1} className="text-heading">
         Ask for a look-up
       </h2>
       {/* Always mounted, so the reference is announced when it arrives. */}

@@ -36,7 +36,7 @@ export function mockApi(handlers: Handlers): ApiCall[] {
     calls.push(call);
     const key = Object.keys(handlers)
       .filter((route) => `${call.method} ${call.path}`.startsWith(route))
-      .sort((a, b) => b.length - a.length)[0];
+      .toSorted((a, b) => b.length - a.length)[0];
     const handler = key === undefined ? undefined : handlers[key];
     if (!handler) throw new Error(`No mock for ${call.method} ${call.path}`);
     const { status = 200, body } = await handler(call);

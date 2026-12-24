@@ -5,30 +5,19 @@
  */
 import * as z from 'zod/mini';
 import { canonicalSerial } from '@/api-client/queries';
-import type { FitFilters } from '@/api-client/types';
 import { ID_PATTERN, STATUS_ORDER, type FitStatus } from '@/core/client';
 
 export const MAX_SEARCH_LENGTH = 100;
-
-export type FitSearch = {
-  model?: string | undefined;
-  /**
-   * The number alone once the server has answered. Until then it may carry a prefix, because
-   * "BTA-31000" for a BFB machine must be reported as wrong, not read as 31000.
-   */
-  serial?: number | string | undefined;
-  status?: FitStatus[] | undefined;
-  category?: string | undefined;
-  q?: string | undefined;
-  sort?: 'part' | 'name' | 'status' | undefined;
-  order?: 'desc' | undefined;
-};
 
 const orDrop = <S extends z.ZodMiniType>(schema: S) => z.catch(z.optional(schema), undefined);
 
 const id = z.string().check(z.regex(ID_PATTERN));
 
-/** The router parses `serial=31000` as a number and `serial=BFB-31000` as a string. */
+/**
+ * The number alone once the server has answered. Until then it may carry a prefix, because
+ * "BTA-31000" for a BFB machine must be reported as wrong, not read as 31000. The router parses
+ * `serial=31000` as a number.
+ */
 const serial = z.pipe(
   z.pipe(
     z.union([z.string(), z.int().check(z.minimum(0))]),
@@ -41,7 +30,7 @@ const serial = z.pipe(
 );
 
 /** A list, one status, or a hand-typed "fits,unknown". Unknown names are left out. */
-const status = z.pipe(
+const statuses = z.pipe(
   z.union([z.array(z.unknown()), z.string()]),
   z.transform((value) => {
     const names: readonly unknown[] = typeof value === 'string' ? value.split(',') : value;
@@ -62,31 +51,24 @@ const text = z.pipe(
 const FitSearchSchema = z.object({
   model: orDrop(id),
   serial: orDrop(serial),
-  status: orDrop(status),
+  status: orDrop(statuses),
   category: orDrop(id),
   q: orDrop(text),
   sort: orDrop(z.enum(['part', 'name', 'status'])),
   order: orDrop(z.literal('desc')),
 });
 
+export type FitSearch = Partial<z.infer<typeof FitSearchSchema>>;
+
 export const parseFitSearch = (raw: Record<string, unknown>): FitSearch =>
   FitSearchSchema.parse(raw);
 
 /** The part page keeps the Fit check's params and adds the position the part was opened from. */
-export type PartSearch = FitSearch & { position?: string | undefined };
-
 const PartSearchSchema = z.extend(FitSearchSchema, { position: orDrop(id) });
+export type PartSearch = Partial<z.infer<typeof PartSearchSchema>>;
 
 export const parsePartSearch = (raw: Record<string, unknown>): PartSearch =>
   PartSearchSchema.parse(raw);
-
-export const filtersOf = (search: FitSearch): FitFilters => ({
-  status: search.status ?? null,
-  category: search.category ?? null,
-  q: search.q ?? null,
-  sort: search.sort ?? null,
-  order: search.order ?? null,
-});
 
 /** The status filter after pressing one status. None left means no filter. */
 export function toggleStatus(selected: readonly FitStatus[] | undefined, status: FitStatus) {

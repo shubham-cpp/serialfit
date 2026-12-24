@@ -45,11 +45,12 @@ function show(choice: Theme | null) {
 export function syncBrowserBar() {
   const choice = parseTheme(document.documentElement.dataset.theme);
   const metas = document.querySelectorAll('meta[name="theme-color"]');
-  for (const [index, theme] of (['light', 'dark'] as const).entries())
+  for (const [index, theme] of (['light', 'dark'] as const).entries()) {
     metas[index]?.setAttribute(
       'media',
       choice === null ? `(prefers-color-scheme: ${theme})` : choice === theme ? 'all' : 'not all',
     );
+  }
 }
 
 const listeners = new Set<() => void>();

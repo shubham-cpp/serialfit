@@ -102,7 +102,7 @@ export function FixForm({ detail, staged, onStage, onUnstage, next = null }: Fix
                     setPicked(key);
                     setError(null);
                   }}
-                  className="mt-0.5 size-4 shrink-0 accent-brand focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                  className="mt-0.5 size-4 shrink-0 accent-brand"
                 />
                 <span className="text-sm">
                   <span id={`${id}-label`} className="block font-medium">
@@ -170,7 +170,7 @@ export function FixForm({ detail, staged, onStage, onUnstage, next = null }: Fix
         {error?.field === 'choice' ? error.message : null}
       </p>
       <div className="flex flex-wrap gap-2">
-        <Button type="submit" size="lg" className="px-4">
+        <Button type="submit" size="lg">
           {staged ? 'Update staged fix' : 'Stage this fix'}
         </Button>
         {staged ? (

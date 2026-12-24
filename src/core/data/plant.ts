@@ -165,7 +165,10 @@ export function plantIssues(ds: DatasetDraft, rng: Rng): PlantedIssue[] {
   a.replacedBy = 'pt99001';
   chain(a.partId, 'Replacement points to a part that does not exist; the real one is an orphan.');
 
-  const unlinked = pick(rng, [...fitted].filter((id) => !links.has(id) && !onDemo.has(id)).sort());
+  const unlinked = pick(
+    rng,
+    [...fitted].filter((id) => !links.has(id) && !onDemo.has(id)).toSorted(),
+  );
   ds.supersessions.push({ partId: unlinked, replacedBy: 'pt99002' });
   partMaker(rng, ds.parts).supersede(part(unlinked));
   chain(unlinked, 'New link to a part that does not exist; the real one is an orphan.');

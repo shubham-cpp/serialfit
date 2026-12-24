@@ -24,8 +24,9 @@ async function backToQueue(page: Page, isMobile: boolean) {
 }
 
 async function expectAnswers(page: Page, answers: Readonly<Record<string, number>>) {
-  for (const [name, total] of Object.entries(answers))
+  for (const [name, total] of Object.entries(answers)) {
     await expect(status(page, new RegExp(`^${name}`))).toHaveAccessibleName(`${name} ${total}`);
+  }
 }
 
 test('the demo: six Unknown answers are fixed at the desk, and a reset brings them back', async ({
@@ -89,8 +90,9 @@ test('the demo: six Unknown answers are fixed at the desk, and a reset brings th
 
 test('a bulk fix does the same in one step', async ({ page }) => {
   await page.goto('/desk?kind=gap');
-  for (const position of ['Brake pad (front left)', 'Brake pad (front right)', 'Brake disc'])
+  for (const position of ['Brake pad (front left)', 'Brake pad (front right)', 'Brake disc']) {
     await page.getByRole('checkbox', { name: `Brannvik Varde 25, ${position}` }).check();
+  }
   await page.getByLabel('Fix for 3 problems').selectOption('The later part already fits');
   await expectNoViolations(page);
   await page.getByRole('button', { name: 'Stage 3 fixes' }).click();
@@ -246,7 +248,7 @@ test('a link to a problem far down the queue brings its row into view', async ({
   await expect(queue(page).locator('[data-issue="bc.pt02574"]')).toBeInViewport();
 });
 
-test('hundreds of problems keep a short page', async ({ page }) => {
+test('hundreds of problems are all in reach', async ({ page }) => {
   await page.goto('/desk?issue=dup.qr-halden35.qr-halden35b');
   await page.getByRole('radio', { name: 'Two different machines' }).check();
   await page.getByRole('button', { name: 'Stage this fix' }).click();
@@ -255,8 +257,12 @@ test('hundreds of problems keep a short page', async ({ page }) => {
   await expect(toast(page)).toBeVisible();
   await page.goto('/desk?kind=gap');
   await expect(page.getByRole('button', { name: /^Gaps \d{3}$/ })).toBeVisible();
-  await expect(queue(page).getByRole('listitem').first()).toBeVisible();
-  expect(await queue(page).getByRole('listitem').count()).toBeLessThan(40);
+  const links = queue(page).getByRole('link');
+  expect(await links.count()).toBeGreaterThan(100);
+  await links.last().focus();
+  await expect(links.last()).toBeInViewport();
+  await page.keyboard.press('k');
+  await expect(links.nth(-2)).toBeFocused();
 });
 
 test('a failed save keeps the fixes and puts the problems back', async ({ page }) => {
@@ -352,8 +358,9 @@ test('a save that is slow to answer asks for no preview of what it just saved', 
   // Both clicks in the page itself, so Save always comes inside that pause.
   await page.evaluate(() => {
     const press = (text: string) => {
-      for (const button of document.querySelectorAll('button'))
+      for (const button of document.querySelectorAll('button')) {
         if (button.textContent.trim() === text) button.click();
+      }
     };
     press('Stage this fix');
     setTimeout(press, 50, 'Save 1 fix');

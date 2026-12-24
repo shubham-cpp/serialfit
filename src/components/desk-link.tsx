@@ -11,7 +11,7 @@ export function DeskLink({ issueId, about }: { issueId: string; about: string })
       to="/desk"
       search={{ issue: issueId }}
       // Above the link that covers a whole card (see PartLink).
-      className="relative z-1 inline-flex min-h-6 items-center gap-1.5 rounded-sm text-left text-xs font-normal text-muted-foreground underline decoration-muted-foreground/50 underline-offset-4 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:py-2.5"
+      className="relative z-1 inline-flex min-h-6 items-center gap-1.5 rounded-sm text-left text-xs font-normal text-muted-foreground underline decoration-muted-foreground/50 underline-offset-4 hover:text-foreground max-lg:py-2.5"
     >
       <WrenchIcon aria-hidden="true" className="size-3.5 shrink-0" />
       <span>

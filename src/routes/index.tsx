@@ -1,7 +1,7 @@
 import { createFileRoute, useRouter } from '@tanstack/react-router';
 import type { ChangeSearch } from '@/features/fit-check/filter-fields';
-import { FitResults } from '@/features/fit-check/fit-results';
 import { MachinePicker } from '@/features/fit-check/machine-picker';
+import { Results } from '@/features/fit-check/results';
 import { parseFitSearch } from '@/features/fit-check/search';
 import { ExampleLink, SampleAnswers, StartState } from '@/features/fit-check/start-state';
 import { pageTitle } from '@/lib/page-title';
@@ -88,7 +88,7 @@ function FitCheckPage() {
             <StartState />
           </>
         ) : (
-          <FitResults model={model} serial={serial} search={search} onChange={change} />
+          <Results model={model} serial={serial} search={search} onChange={change} />
         )}
       </section>
     </div>

@@ -6,11 +6,7 @@ import type { ModelView } from '@/api-client/types';
 import { DataText } from '@/components/data-text';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  NativeSelect,
-  NativeSelectOptGroup,
-  NativeSelectOption,
-} from '@/components/ui/native-select';
+import { NativeSelect } from '@/components/ui/native-select';
 import { formatSerial, formatSpan, parseSerial } from '@/core/client';
 import { cn } from '@/lib/utils';
 import type { FitSearch } from './search';
@@ -105,7 +101,7 @@ export function MachinePicker({
       className={cn(
         'grid gap-x-3 gap-y-4 surface p-4 sm:p-5',
         start
-          ? 'relative shadow-float sm:p-8 [&_:is(select,input)]:h-11 [&_button[type=submit]]:h-11'
+          ? 'relative shadow-float sm:p-8 [&_:is(select,input,button)]:h-11!'
           : 'sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto]',
       )}
     >
@@ -116,7 +112,6 @@ export function MachinePicker({
         <NativeSelect
           ref={modelRef}
           id="machine"
-          className="w-full"
           value={model ? modelId : ''}
           disabled={!data}
           aria-invalid={modelError !== null}
@@ -126,17 +121,17 @@ export function MachinePicker({
             setDraft({ model: event.target.value, serial: '', checked: false });
           }}
         >
-          <NativeSelectOption value="" disabled>
+          <option value="" disabled>
             {data ? 'Pick a machine' : error ? 'Machines did not load' : 'Loading machines'}
-          </NativeSelectOption>
+          </option>
           {byMake(models).map(([make, group]) => (
-            <NativeSelectOptGroup key={make} label={make}>
+            <optgroup key={make} label={make}>
               {group.map((m) => (
-                <NativeSelectOption key={m.id} value={m.id}>
+                <option key={m.id} value={m.id}>
                   {make} {m.name}
-                </NativeSelectOption>
+                </option>
               ))}
-            </NativeSelectOptGroup>
+            </optgroup>
           ))}
         </NativeSelect>
         <div id="machine-hint" className="text-xs">
@@ -145,12 +140,7 @@ export function MachinePicker({
             <p className="font-medium text-destructive">
               {error.message}{' '}
               {isRetryable(error) ? (
-                <Button
-                  variant="link"
-                  size="xs"
-                  className="h-auto p-0"
-                  onClick={() => void refetch()}
-                >
+                <Button variant="link" size="text" onClick={() => void refetch()}>
                   Load machines again
                 </Button>
               ) : null}

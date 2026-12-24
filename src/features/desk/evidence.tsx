@@ -65,7 +65,7 @@ function Records({ detail }: { detail: Extract<IssueResponse, { kind: 'duplicate
         ))}
       </dl>
       <details className="text-sm">
-        <summary className="cursor-pointer rounded-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring max-lg:py-2.5">
+        <summary className="cursor-pointer rounded-sm font-medium max-lg:py-2.5">
           {count(split.length, 'position differs', 'positions differ')}
         </summary>
         <table className="mt-2 w-full tabular-nums">

@@ -10,13 +10,14 @@ import {
   SheetHeader,
   SheetTitle,
 } from '@/components/ui/sheet';
+import { count } from '@/lib/format';
 import { CategoryField, SortFields, type ChangeSearch } from './filter-fields';
 import { isFiltered, NO_FILTERS, type FitSearch } from './search';
 
 type FilterSheetProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** Gets the focus back on close: it sits outside this lazy chunk, so Radix cannot know it. */
+  /** Gets the focus back on close. Safari does not focus a pressed button, so Base UI cannot know it. */
   triggerRef: RefObject<HTMLButtonElement | null>;
   search: FitSearch;
   categories: readonly CategoryView[];
@@ -36,27 +37,16 @@ export default function FilterSheet({
 }: FilterSheetProps) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent
-        side="bottom"
-        className="max-h-[90dvh] gap-0 overflow-y-auto"
-        onCloseAutoFocus={(event) => {
-          event.preventDefault();
-          triggerRef.current?.focus();
-        }}
-      >
+      <SheetContent finalFocus={triggerRef}>
         <SheetHeader>
           <SheetTitle>Filter and sort</SheetTitle>
           <SheetDescription>The list changes as you choose.</SheetDescription>
         </SheetHeader>
-        <div className="space-y-4 px-4">
-          <CategoryField categories={categories} value={search.category} onChange={onChange} />
-          <SortFields search={search} onChange={onChange} />
-        </div>
+        <CategoryField categories={categories} value={search.category} onChange={onChange} />
+        <SortFields search={search} onChange={onChange} />
         <SheetFooter>
-          <SheetClose asChild>
-            <Button size="lg" className="tabular-nums">
-              Show {shown} {shown === 1 ? 'answer' : 'answers'}
-            </Button>
+          <SheetClose render={<Button size="lg" className="tabular-nums" />}>
+            Show {count(shown, 'answer')}
           </SheetClose>
           {isFiltered(search) ? (
             <Button

@@ -47,7 +47,7 @@ After saving, nothing is Unknown at BFB-31000:
 - **Each piece of state has one owner.** TanStack Query and Redux are both here because they hold different things: Query caches what the server says, and Redux holds the desk's unsaved fixes and undo history, which outlive the page and which other tabs change too. Redux loads only on the desk. [State table](#state), [why not RTK Query](docs/state-management.md#why-tanstack-query-and-not-rtk-query)
 - **The rules are a pure core.** Fit answers, problem detection and fixes are plain TypeScript with no React, browser or network. The tests check that the detector finds exactly the 24 planted problems. [Domain](docs/domain.md)
 - **Every visitor has a private copy.** Saved fixes live in an HttpOnly cookie, and the server replays them over shared base data. No database, but at most 30 fixes, in one browser. A real product would use a database with an audit trail. [API](docs/api.md)
-- **Only the rows near the screen are drawn.** 274 results take 546 page elements instead of 4,218. [Virtual lists](docs/performance.md#virtual-lists)
+- **Only the rows near the screen are drawn.** 274 results take 558 page elements instead of 4,230. [The virtual list](docs/performance.md#the-virtual-list)
 - **Size has a budget.** CI fails when a page's JavaScript grows past it. [Size budgets](docs/performance.md#javascript-size)
 
 ## State
@@ -63,37 +63,37 @@ Nothing is copied from one owner to another. [State management](docs/state-manag
 
 ## Measured
 
-On 2026-12-22, on one laptop, from localhost. These are lab numbers. The method is in [Performance](docs/performance.md).
+On 2026-12-23, on one laptop, from localhost. These are lab numbers. The method is in [Performance](docs/performance.md).
 
 | What                                             | Result         | Target |
 | ------------------------------------------------ | -------------- | ------ |
-| Lighthouse performance, slowed phone, 5 pages    | 90 to 95       | 90     |
+| Lighthouse performance, slowed phone, 5 pages    | 92 to 97       | 90     |
 | Lighthouse accessibility, the same pages         | 100            | 100    |
-| Largest Contentful Paint, the same pages         | 2.38 to 3.17 s |        |
-| First JavaScript, gzip                           | 157.32 kB      | 180 kB |
-| JavaScript the desk adds, gzip                   | 37.86 kB       | 90 kB  |
-| Filter 274 results, CPU 4x slower, to next paint | 88 ms          |        |
+| Largest Contentful Paint, the same pages         | 2.14 to 2.99 s |        |
+| First JavaScript, gzip                           | 128.06 kB      | 130 kB |
+| JavaScript the desk adds, gzip                   | 36.08 kB       | 37 kB  |
+| Filter 274 results, CPU 4x slower, to next paint | 64 ms          |        |
 
 CI enforces the two sizes. The Lighthouse targets are checked by hand.
 
 ## Tests
 
-On 2026-12-22:
+On 2026-12-23:
 
 | Kind                                        | Count                                                     |
 | ------------------------------------------- | --------------------------------------------------------- |
-| Jest and React Testing Library              | 504 tests, 98.6% of lines covered                         |
+| Jest and React Testing Library              | 504 tests, 98.9% of lines covered                         |
 | Playwright, desktop and phone               | 113 passed, 7 skipped because they apply to one size only |
-| Storybook stories, each opened in a browser | 106, each in light and dark                               |
+| Storybook stories, each opened in a browser | 105, each in light and dark                               |
 
 axe runs in all three, and a violation of any severity fails the build. The target is WCAG 2.2 AA; what was checked and what was not is in [Accessibility](docs/accessibility.md).
 
 ## Stack
 
-- **App:** React 19, TypeScript, TanStack Router, Query and Virtual, Redux Toolkit, Tailwind CSS 4, shadcn/ui, Zod, Vite 8
+- **App:** React 19, TypeScript, TanStack Router, Query and Virtual, Redux Toolkit, shadcn/ui on Base UI, Tailwind CSS 4, Zod, Vite 8
 - **Design:** light and dark from one set of tokens, with Instrument Sans (SIL Open Font License) served by the app. [Design system](docs/design-system.md)
 - **API:** Express 5 on Node 24, as one Vercel Function or a local server
-- **Quality:** Jest, Testing Library, Playwright, axe, Storybook, ESLint, size-limit, GitHub Actions and a GitLab CI mirror
+- **Quality:** Jest, Testing Library, Playwright, axe, Storybook, Oxlint, Oxfmt, size-limit, GitHub Actions and a GitLab CI mirror
 - **Optional:** Sentry, only in a build with `VITE_SENTRY_DSN`
 
 Why Vite, and why Babel in the tests: [Build tools](docs/build-tools.md). The same app in Next.js, as a design that is not built: [Next.js](docs/next-ssr-ssg.md).

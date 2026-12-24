@@ -1,6 +1,4 @@
 @import 'tailwindcss';
-@import 'tw-animate-css';
-@import './styles/shadcn-tailwind.css';
 
 /*
  * One variable font for the whole app (SIL OFL, see src/assets/fonts). It has tabular digits,
@@ -190,8 +188,12 @@
   :is(h1, h2, h3, legend, .text-display) {
     word-spacing: 0.06em;
   }
-  /* Page headings take focus after a route change (see __root.tsx). They are not controls. */
-  h1[tabindex='-1']:focus {
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+  /* Headings and the page take the focus after a change (see __root.tsx). They are not controls. */
+  [tabindex='-1']:focus {
     outline: none;
   }
 }
@@ -213,6 +215,30 @@
 :root[data-theme-changing] *:not([role='switch'])::before,
 :root[data-theme-changing] *::after {
   transition: none !important;
+}
+
+/* A dialog and the shade behind it (ui/alert-dialog.tsx, ui/sheet.tsx) fade in and out; the dialog rises too. */
+@utility pop {
+  transition:
+    opacity 0.2s var(--ease-settle),
+    translate 0.2s var(--ease-settle);
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+    translate: 0 1rem;
+  }
+}
+@utility overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: var(--overlay);
+  backdrop-filter: blur(8px);
+  transition: opacity 0.2s var(--ease-settle);
+  &[data-starting-style],
+  &[data-ending-style] {
+    opacity: 0;
+  }
 }
 
 /* The panel that everything in the app sits on. */

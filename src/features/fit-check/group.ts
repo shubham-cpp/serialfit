@@ -39,8 +39,9 @@ export function groupByPosition(items: readonly FitItem[]): PositionGroup[] {
       item.reason !== 'duplicate-model' &&
       issueId !== null &&
       !current.issueIds.includes(issueId)
-    )
+    ) {
       current.issueIds.push(issueId);
+    }
     last = item.positionId;
   });
   return groups;

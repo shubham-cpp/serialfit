@@ -24,8 +24,9 @@ const meta = {
   decorators: [
     withRouter,
     withQuery((client) => {
-      for (const detail of [gapDetail, overlapDetail, chainDetail, twinDetail])
+      for (const detail of [gapDetail, overlapDetail, chainDetail, twinDetail]) {
         client.setQueryData(queryKeys.issue(detail.issue.id), detail);
+      }
     }),
   ],
 } satisfies Meta<typeof IssuePane>;

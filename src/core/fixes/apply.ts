@@ -79,10 +79,12 @@ export function applyFixes(base: Analysed, fixes: readonly Fix[]): ApplyResult {
 /** One fix. Returns the new data, analysed. */
 export function applyFix(analysed: Analysed, fix: Fix): FixResult {
   const issue = analysed.issuesById.get(fix.issueId);
-  if (!issue)
+  if (!issue) {
     return fail('issue-not-found', 'This issue no longer exists. It may be fixed already.');
-  if (FIXES_FOR[fix.kind] !== issue.kind)
+  }
+  if (FIXES_FOR[fix.kind] !== issue.kind) {
     return fail('wrong-fix-kind', `This fix does not apply to ${KIND_TEXT[issue.kind]}.`);
+  }
   const step = change(analysed, issue, fix);
   if (!step.ok) return step;
   const next = analyse(step.dataset);
@@ -91,8 +93,9 @@ export function applyFix(analysed: Analysed, fix: Fix): FixResult {
     next.issues.some(
       (i) => i.kind === 'broken-chain' && i.partIds.some((p) => issue.partIds.includes(p)),
     );
-  if (fix.kind === 'replace' && stillBroken())
+  if (fix.kind === 'replace' && stillBroken()) {
     return fail('chain-still-broken', 'That replacement still leads to a broken chain.');
+  }
   return { ok: true, analysed: next };
 }
 
@@ -116,10 +119,12 @@ export function replacementProblem(
   const { parts, incoming } = analysed.index;
   const linkFrom = issue.id.slice('bc.'.length);
   const target = parts.get(partId);
-  if (!target || partId === linkFrom)
+  if (!target || partId === linkFrom) {
     return { code: 'part-not-found', message: 'Choose an existing part other than this one.' };
-  if (target.component !== parts.get(linkFrom)?.component)
+  }
+  if (target.component !== parts.get(linkFrom)?.component) {
     return { code: 'wrong-replacement', message: 'A replacement must be the same kind of part.' };
+  }
   if (rowsOfPart(analysed.index, partId).length > 0) {
     return {
       code: 'wrong-replacement',
@@ -127,8 +132,9 @@ export function replacementProblem(
         'That part has fitment of its own. Choose a part that takes its fitment from this one.',
     };
   }
-  if ((incoming.get(partId) ?? []).some((id) => id !== linkFrom))
+  if ((incoming.get(partId) ?? []).some((id) => id !== linkFrom)) {
     return { code: 'wrong-replacement', message: 'That part already replaces another part.' };
+  }
   return null;
 }
 
@@ -168,11 +174,13 @@ function change(analysed: Analysed, issue: Issue, fix: Fix): Step {
     case 'interchangeable': {
       const [a = '', b = ''] = issue.partIds;
       const { modelId, positionId, span } = issue;
-      if (!modelId || !positionId || !span)
+      if (!modelId || !positionId || !span) {
         return fail('issue-not-found', 'This overlap has no position.');
+      }
       const record = {
         modelId,
         positionId,
+        // SAFETY: two strings, in a tuple.
         partIds: [a, b] as [string, string],
         serialFrom: span.from,
         serialTo: span.to,
@@ -182,16 +190,18 @@ function change(analysed: Analysed, issue: Issue, fix: Fix): Step {
     case 'extend': {
       const span = issue.span;
       const target = row(fix.rowId);
-      if (!span || !target || !issue.fitmentIds.includes(target.id))
+      if (!span || !target || !issue.fitmentIds.includes(target.id)) {
         return fail('row-not-adjacent', 'Pick a range that touches the gap.');
+      }
       const update =
         target.serialTo === span.from - 1 ? { serialTo: span.to } : { serialFrom: span.from };
       return { ok: true, dataset: { ...ds, fitment: updateRows(new Map([[target.id, update]])) } };
     }
     case 'confirm-no-part': {
       const { modelId, positionId, span } = issue;
-      if (!modelId || !positionId || !span)
+      if (!modelId || !positionId || !span) {
         return fail('issue-not-found', 'This gap has no position.');
+      }
       const record = { modelId, positionId, serialFrom: span.from, serialTo: span.to };
       return { ok: true, dataset: { ...ds, noPart: [...ds.noPart, record] } };
     }
@@ -212,8 +222,9 @@ function change(analysed: Analysed, issue: Issue, fix: Fix): Step {
     }
     case 'merge': {
       const drop = issue.modelIds.find((id) => id !== fix.keepModelId);
-      if (!issue.modelIds.includes(fix.keepModelId) || !drop)
+      if (!issue.modelIds.includes(fix.keepModelId) || !drop) {
         return fail('model-not-in-issue', 'Keep one of the two model records in this issue.');
+      }
       const keep = fix.keepModelId;
       const move = <T extends { modelId: string }>(item: T): T =>
         item.modelId === drop ? { ...item, modelId: keep } : item;

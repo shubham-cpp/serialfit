@@ -26,7 +26,7 @@ The records alone do not say which fix is right. Staff need a source outside the
 
 The domain core lives in `src/core`. It is pure TypeScript: no React, no browser APIs, no network, no unseeded randomness. The server, the tests and `pnpm dump` all use it.
 
-- **Two entries.** `src/core/index.ts` is the server entry. Browser code imports only `@/core/client` (types, `parseSerial`, `formatSerial`, `formatSpan`, `FixSchema`, `FixListSchema`, `MAX_FIXES`, `countStatuses`, `STATUS_ORDER`, `DEMO`, `DATASET_VERSION`, `ID_PATTERN`); an ESLint rule enforces it, type-only imports aside. A build probe puts the client code at about 1 KB gzip, without the generator, the catalogue or the detector. `FixSchema` brings Zod with it (about 7.5 KB gzip); `parseSerial` alone is about 0.6 KB.
+- **Two entries.** `src/core/index.ts` is the server entry. Browser code imports only `@/core/client` (types, `parseSerial`, `formatSerial`, `formatSpan`, `FixListSchema`, `MAX_FIXES`, `STATUS_ORDER`, `DEMO`, `DATASET_VERSION`, `ID_PATTERN`); an Oxlint rule enforces it, type-only imports aside. A build probe puts the client code at about 1 KB gzip, without the generator, the catalogue or the detector. `FixSchema` brings Zod with it (about 7.5 KB gzip); `parseSerial` alone is about 0.6 KB.
 - **Read-only.** Every type the core returns (`Dataset`, `Index`, `Issue`, answers and results) is read-only, and a test runs the core on deep-frozen data. One analysed value can serve many requests. Only the generator builds a mutable draft (`DatasetDraft`), before anything else sees it.
 
 ## The data

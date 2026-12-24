@@ -58,7 +58,7 @@ export function IssuePane({
           ref={titleRef}
           id="issue-title"
           tabIndex={-1}
-          className="text-lg font-semibold tracking-[-0.01em] outline-none"
+          className="text-lg font-semibold tracking-[-0.01em]"
         >
           {gone ? 'Problem not found' : issue ? issueTitle(issue) : 'Loading the problem'}
         </h2>

@@ -170,15 +170,20 @@ test('the filter sheet works by keyboard alone', async ({ page, isMobile }) => {
   await expect(sheet).toBeVisible();
   await expectNoViolations(page);
 
-  // The focus goes around inside the sheet and never leaves it.
+  // The page behind the sheet is out of reach: Tab goes through the sheet and the browser's own bar.
   for (let i = 0; i < 8; i++) {
     await page.keyboard.press('Tab');
-    expect(await sheet.evaluate((node) => node.contains(document.activeElement))).toBe(true);
+    expect(
+      await sheet.evaluate(
+        (node) => node.contains(document.activeElement) || document.activeElement === document.body,
+      ),
+    ).toBe(true);
   }
 
   const category = sheet.getByLabel('Category');
-  while (!(await category.evaluate((node) => node === document.activeElement)))
+  while (!(await category.evaluate((node) => node === document.activeElement))) {
     await page.keyboard.press('Tab');
+  }
   // Typing in a closed select picks the option.
   await page.keyboard.type('Brake');
   await expect(page).toHaveURL(/category=/);
@@ -203,11 +208,16 @@ test('axe finds no violations with a serial that is not valid', async ({ page })
 test('a focused row is never under the bar that stays at the top', async ({ page }) => {
   await page.goto(DEMO);
   await expect(summary(page)).toHaveText('274 answers covering 232 parts.');
-  await page.evaluate(() => {
-    window.scrollTo(0, 2000);
-  });
   const links = page.getByRole('main').getByRole('link', { name: /^SF-/ });
-  await expect.poll(() => page.evaluate(() => window.scrollY)).toBeGreaterThan(1500);
+  // The count can show before the rows, and until they are there the page is too short to scroll.
+  await expect
+    .poll(() =>
+      page.evaluate(() => {
+        window.scrollTo(0, 2000);
+        return window.scrollY;
+      }),
+    )
+    .toBeGreaterThan(1500);
   // From a row on the screen, backwards past the top edge.
   await expect(async () => {
     for (const link of await links.all()) {

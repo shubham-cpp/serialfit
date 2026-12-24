@@ -149,7 +149,7 @@ export function choicesOf(detail: IssueResponse): Choice[] {
       const more = hasLargerRecord(detail);
       return [
         ...[...records]
-          .sort((a) => (a.modelId === suggestedKeepId ? -1 : 1))
+          .toSorted((a) => (a.modelId === suggestedKeepId ? -1 : 1))
           .map(({ modelId, name, rowCount }): Choice => {
             const other = records.find((record) => record.modelId !== modelId)?.name ?? '';
             const suggested = modelId === suggestedKeepId;
@@ -264,8 +264,9 @@ export function fixFor(detail: IssueResponse, action: BulkAction): Fix | null {
 
 /** What a staged fix decides, e.g. "Extend SF-BRK-00003 back to BFB-30000". */
 export function decisionText(detail: IssueResponse | null, fix: Fix): string {
-  if (detail?.kind === 'overlap' && fix.kind === 'set-break' && detail.model && detail.setBreak)
+  if (detail?.kind === 'overlap' && fix.kind === 'set-break' && detail.model && detail.setBreak) {
     return `${detail.setBreak.later} takes over from ${detail.setBreak.earlier} at ${formatSerial(detail.model, fix.serial)}`;
+  }
   const choice =
     detail && choicesOf(detail).find(({ fix: offered }) => choiceKey(offered) === choiceKey(fix));
   return choice?.decision ?? FIX_LABEL[fix.kind];

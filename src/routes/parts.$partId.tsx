@@ -42,7 +42,7 @@ export const Route = createFileRoute('/parts/$partId')({
         queryKeys.part(partId, data.model.id, String(data.serial), position ?? null),
         data,
       );
-      // eslint-disable-next-line @typescript-eslint/only-throw-error
+      // oxlint-disable-next-line typescript/only-throw-error -- how a loader redirects
       throw redirect({
         to: '/parts/$partId',
         params: { partId },

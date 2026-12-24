@@ -34,7 +34,7 @@ export const rangeOf = (r: { readonly serialFrom: number; readonly serialTo: num
 });
 
 /** Duplicate twins are found by name: case, spaces and punctuation do not count. */
-export const normaliseName = (name: string) => name.toUpperCase().replace(/[^A-Z0-9]/g, '');
+export const normaliseName = (name: string) => name.toUpperCase().replaceAll(/[^A-Z0-9]/g, '');
 
 export function buildIndex(ds: Dataset): Index {
   const keys = new Map(ds.models.map((m) => [m.id, m.id]));
@@ -71,8 +71,9 @@ export function buildIndex(ds: Dataset): Index {
  */
 function modelGroups(ds: Dataset): Map<string, string[]> {
   const byKey = new Map<string, string[]>();
-  for (const model of ds.models)
+  for (const model of ds.models) {
     push(byKey, `${model.makeId}|${model.family}|${normaliseName(model.name)}`, model.id);
+  }
   const distinct = new Set(
     ds.distinct.flatMap(({ modelIds: [a, b] }) => [`${a}|${b}`, `${b}|${a}`]),
   );

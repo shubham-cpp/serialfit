@@ -1,12 +1,11 @@
 import type { AddressInfo } from 'node:net';
 import type { Server } from 'node:http';
 import { createApp } from '../../server/app.ts';
-import { QueryClient, QueryObserver } from '@tanstack/react-query';
+import { hashKey, QueryClient, QueryObserver } from '@tanstack/react-query';
 import { fieldErrors, formatSerial, LookupRequestSchema, parseSerial } from '@/core/client';
 import type { FitFilters, FitResponse, IssuesResponse, ModelResponse } from './types.ts';
-import { ApiError, apiFetch, isRetryable, onSandboxRepaired } from './client.ts';
+import { ApiError, apiFetch, isRetryable } from './client.ts';
 import {
-  canonicalFitFilters,
   fitQuery,
   issueQuery,
   issuesOfKind,
@@ -60,7 +59,7 @@ const respond = (body: string, status = 200, headers: Record<string, string> = {
 async function apiError(promise: Promise<unknown>): Promise<ApiError> {
   const error: unknown = await promise.then(
     () => null,
-    (e: unknown) => e,
+    (error_: unknown) => error_,
   );
   if (!(error instanceof ApiError)) throw new Error(`expected an ApiError, got ${String(error)}`);
   return error;
@@ -72,10 +71,7 @@ describe('against the real API', () => {
   test('a query function returns the typed response', async () => {
     const options = fitQuery('bv-varde25', '31000', {
       status: ['unknown'],
-      category: null,
-      q: null,
       sort: 'part',
-      order: null,
     });
     const fit = (await run(options)) as FitResponse;
     expect(fit.counts.unknown).toBe(6);
@@ -95,7 +91,6 @@ describe('against the real API', () => {
       message: 'This machine is not in the catalogue.',
       fixIndex: null,
     });
-    expect(error.requestId).toMatch(/^[0-9a-f-]{36}$/);
   });
 
   test('a rejected fix carries its index', async () => {
@@ -142,9 +137,7 @@ describe('against the real API', () => {
       fitQuery('bv-varde25', 'bfb 31000', {
         status: [],
         category: '',
-        q: '  ',
-        sort: 'position',
-        order: 'asc',
+        q: '',
       }),
     )) as FitResponse;
     expect(fit.total).toBe(274);
@@ -158,25 +151,6 @@ describe('against the real API', () => {
     const { model } = (await run(modelQuery('bv-varde25'))) as ModelResponse;
     expect(formatSerial(model, 31000)).toBe('BFB-31000');
     expect(parseSerial(model, 'bfb31000')).toEqual({ ok: true, serial: 31000 });
-  });
-
-  test('a repaired sandbox cookie is reported once per response', async () => {
-    const seen = jest.fn();
-    const stop = onSandboxRepaired(seen);
-    await apiFetch('/models');
-    expect(seen).not.toHaveBeenCalled();
-    // Send a cookie the server must repair.
-    jest.spyOn(globalThis, 'fetch').mockImplementation((url, init) =>
-      realFetch(`${origin}${url as string}`, {
-        ...init,
-        headers: { cookie: 'serialfit_fixes_v2=garbage' },
-      }),
-    );
-    await apiFetch('/models');
-    expect(seen).toHaveBeenCalledTimes(1);
-    stop();
-    await apiFetch('/models');
-    expect(seen).toHaveBeenCalledTimes(1);
   });
 
   test('every read and write reaches its endpoint', async () => {
@@ -232,7 +206,6 @@ describe('error normalisation', () => {
     expect(await apiError(apiFetch('/models'))).toMatchObject({
       status: 502,
       code: 'http-502',
-      requestId: 'r1',
     });
   });
 
@@ -264,25 +237,16 @@ test('only network errors, 5xx and bad responses are retried', () => {
   expect(isRetryable(new Error('other'))).toBe(true);
 });
 
-test('equal fit filters share one cache key', () => {
-  const none: FitFilters = { status: null, category: null, q: null, sort: null, order: null };
-  expect(
-    canonicalFitFilters({
-      status: ['unknown', 'fits', 'unknown'],
-      category: ' brk ',
-      q: '',
-      sort: 'position',
-      order: 'asc',
-    }),
-  ).toEqual({ ...none, status: ['fits', 'unknown'], category: 'brk' });
-  expect(queryKeys.fit('m1', 'bfb-31000', { ...none, status: [] })).toEqual(
-    queryKeys.fit('m1', 'BFB 31000', none),
-  );
+test('one fit request has one cache key', () => {
+  const key = (serial: string, filters: FitFilters) =>
+    hashKey(fitQuery('m1', serial, filters).queryKey);
+  expect(key('bfb-31000', { q: undefined })).toBe(key('BFB 31000', {}));
+  expect(key('31000', { q: 'pad' })).not.toBe(key('31000', {}));
 });
 
 test('previous answers stay on screen for a filter change only', async () => {
   const client = new QueryClient();
-  const none: FitFilters = { status: null, category: null, q: null, sort: null, order: null };
+  const none: FitFilters = {};
   const answer = { total: 1 } as unknown as FitResponse;
   client.setQueryData(fitQuery('m1', '31000', none).queryKey, answer);
   const placeholder = async (model: string, serial: string, filters: FitFilters) => {
@@ -308,10 +272,9 @@ test('previous answers stay on screen for a filter change only', async () => {
 });
 
 test('query keys keep their shape', () => {
-  const filters = { status: null, category: null, q: null, sort: null, order: null };
   expect(queryKeys.models()).toEqual(['models']);
   expect(queryKeys.model('m1')).toEqual(['models', 'm1']);
-  expect(queryKeys.fit('m1', '31000', filters)).toEqual(['fit', 'm1', '31000', filters]);
+  expect(queryKeys.fit('m1', '31000', {})).toEqual(['fit', 'm1', '31000', {}]);
   expect(queryKeys.part('p1', 'm1', '31000', null)).toEqual(['part', 'p1', 'm1', '31000', null]);
   expect(queryKeys.issues()).toEqual(['issues']);
   expect(queryKeys.issue('gap.x')).toEqual(['issue', 'gap.x']);

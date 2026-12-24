@@ -53,7 +53,7 @@ test('keyboard navigation moves focus to the new page heading', async ({ page })
 });
 
 test('the desk chunk loads only when the desk is opened', async ({ page }) => {
-  const deskChunk = /\/assets\/desk\.lazy-[^/]+\.js$/;
+  const deskChunk = /\/assets\/desk-app-[^/]+\.js$/;
   const requested: string[] = [];
   page.on('request', (request) => requested.push(request.url()));
 
@@ -90,7 +90,7 @@ test('every stop of the Tab key shows its focus', async ({ page, isMobile }) => 
         // A card's link draws the outline around the whole card, with ::after.
         const shown = [null, '::after'].some((part) => {
           const { outlineStyle, outlineWidth } = getComputedStyle(focused, part);
-          return outlineStyle !== 'none' && parseFloat(outlineWidth) >= 2;
+          return outlineStyle !== 'none' && Number.parseFloat(outlineWidth) >= 2;
         });
         return shown ? null : focused.outerHTML;
       });
@@ -128,7 +128,7 @@ test('with reduced motion nothing moves for longer than a blink', async ({ page 
       ...[...document.querySelectorAll('*')].flatMap((element) => {
         const { animationName, animationDuration, transitionDuration } = getComputedStyle(element);
         return [
-          animationName === 'none' ? 0 : parseFloat(animationDuration),
+          animationName === 'none' ? 0 : Number.parseFloat(animationDuration),
           ...transitionDuration.split(',').map(parseFloat),
         ];
       }),

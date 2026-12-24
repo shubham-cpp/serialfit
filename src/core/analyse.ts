@@ -29,8 +29,9 @@ export function analyse(dataset: Dataset): Analysed {
   for (const issue of issues) {
     for (const modelId of issue.modelIds) {
       push(issuesByModel, modelId, issue);
-      if ((issue.kind === 'overlap' || issue.kind === 'gap') && issue.positionId !== null)
+      if ((issue.kind === 'overlap' || issue.kind === 'gap') && issue.positionId !== null) {
         push(issuesByPlace, placeKey(modelId, issue.positionId), issue);
+      }
     }
   }
   return {

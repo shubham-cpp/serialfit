@@ -39,6 +39,7 @@ export function encodeFixes(fixes: readonly Fix[]): string {
   return fixes
     .map((fix) => {
       const [, code, field] = BY_KIND.get(fix.kind) ?? TABLE[0];
+      // SAFETY: TABLE names a field that this kind of fix has.
       const value = field === null ? [] : [String((fix as Record<string, unknown>)[field])];
       return [code, fix.issueId, ...value].join(FIELD_SEPARATOR);
     })
